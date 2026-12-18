@@ -6,7 +6,7 @@ bunx degit go4cas/quiver/starter my-app
 
 A drop-in router, context and meta layer for [Arrow.js](https://arrow-js.com), with composables for any Arrow app, copy-in UI recipes, and a starter app that puts them together.
 
-- **[`@go4cas/quiver`](packages/quiver)**: routing on the Navigation API with layouts, guards, `afterEach`/`onError`, base paths, `provide`/`inject` and `useMeta`. Folder conventions (`pages/`, `layouts/`, `middleware/`, `views/`, `app.config.js`) read into one `quiver:app` module by a Vite plugin, a `Bun.build` plugin or the `quiver` CLI. 13 exports, about 6.4 KB gzipped, one peer dependency, no CSS.
+- **[`@go4cas/quiver`](packages/quiver)**: routing on the Navigation API with layouts, guards, `afterEach`/`onError`, base paths, query and hash state (a query-only change keeps the page mounted), `provide`/`inject` and `useMeta`. Folder conventions (`pages/`, `layouts/`, `middleware/`, `views/`, `app.config.js`) read into one `quiver:app` module by a Vite plugin, a `Bun.build` plugin or the `quiver` CLI. 13 exports, about 6.4 KB gzipped, one peer dependency, no CSS.
 - **[`arrow-use`](packages/arrow-use)**: `useFetch`, `useStorage`, `useMediaQuery`, `useEventListener`, `useDebounce` and `useAsyncState` for any Arrow app, with or without Quiver.
 - **[Recipes](recipes)**: theme tokens (`--q-*`), toasts, a theme switcher, layouts, loading and error views, `Link`, `useForm`, `hmrState`. Copied into your app, then yours.
 - **[The starter](starter)**: a full app with five themes in plain CSS, Vitest, Playwright and screenshot tests, and a `CLAUDE.md` that imports the agent guide shipped in `@go4cas/quiver`.

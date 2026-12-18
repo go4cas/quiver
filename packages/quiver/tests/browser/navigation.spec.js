@@ -386,3 +386,54 @@ for (const [suffix, kind, commitFirst] of [['?page=1', 'query', false], ['#top',
     expect(await stack(page, baseURL)).toEqual({ urls: ['/', `/vault/7${suffix}`], index: 1 })
   })
 }
+
+test('C-84/C-88: typing a query keeps the page mounted, the focus and the history', async ({ page, baseURL }) => {
+  await open(page)
+  await page.getByRole('link', { name: 'Details' }).click()
+  await expect(page.locator('#app h1')).toHaveText('Details')
+  await page.goto('search')
+  await expect(page.locator('#app h1')).toHaveText('Search')
+  const input = page.getByLabel('Search')
+  await input.click()
+  await page.keyboard.type('arrow', { delay: 20 })
+  await expect(page.getByTestId('term')).toHaveText('arrow')
+  await expect(input).toBeFocused()
+  await expect(page).toHaveURL(/search\?q=arrow$/)
+  const fixture = await page.evaluate(() => {
+    const f = /** @type {any} */ (window).fixture
+    return { renders: f.searchRenders.count, cleaned: [...f.cleaned], query: f.query() }
+  })
+  expect(fixture).toEqual({ renders: 1, cleaned: [], query: 'q=arrow' })
+  // Each keystroke replaced the entry: one entry for the search page.
+  const { urls } = await stack(page, baseURL)
+  expect(urls.at(-1)).toBe('/search?q=arrow')
+  expect(urls.filter((u) => u.startsWith('/search'))).toHaveLength(1)
+})
+
+test('C-86: a cancelled query change keeps the old query and the page', async ({ page }) => {
+  await open(page, 'search?q=one')
+  await page.evaluate(() => { /** @type {any} */ (window).fixture.flags.denySearch = true })
+  await page.evaluate(() => /** @type {any} */ (window).fixture.go('/search?q=two'))
+  await expect(page).toHaveURL(/search\?q=one$/)
+  await expect(page.getByTestId('term')).toHaveText('one')
+  expect(await page.evaluate(() => /** @type {any} */ (window).fixture.searchRenders.count)).toBe(1)
+})
+
+test('C-88/C-89: a query and fragment change scrolls to the fragment, Back restores the position, hash() follows', async ({ page }) => {
+  await open(page, 'search?q=a')
+  await page.evaluate(() => /** @type {any} */ (window).fixture.go('/search?q=b#details'))
+  await expect(page.getByTestId('hash')).toHaveText('#details')
+  await expect(page.locator('#details')).toBeInViewport()
+  await page.evaluate(() => /** @type {any} */ (window).fixture.go('/search?q=c'))
+  await expect(page.getByTestId('term')).toHaveText('c')
+  // No fragment: the position stays where it was.
+  await expect(page.locator('#details')).toBeInViewport()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.evaluate(() => /** @type {any} */ (window).fixture.back())
+  await expect(page.getByTestId('term')).toHaveText('b')
+  await expect(page.locator('#details')).toBeInViewport()
+  // A fragment link the browser handles itself updates hash() too.
+  await page.evaluate(() => { location.hash = '#top' })
+  await expect(page.getByTestId('hash')).toHaveText('#top')
+  expect(await page.evaluate(() => /** @type {any} */ (window).fixture.searchRenders.count)).toBe(1)
+})

@@ -851,7 +851,7 @@ export function createApp(appOrOptions, options)
 
 ## 13. Query and hash (3.3)
 
-Status: proposed for review (2026-12-18). Source: the December 2026 review triage, F3, which Cas accepted on 2026-12-18: `useRoute().query()` and `hash()`, `go(path, { replace })`, and a navigation that only changes the query or hash keeps the page mounted. No new export: the public entry stays at 13 names (C-1). Rule IDs continue at `C-80`. Choices beyond the triage are T23–T28 in the table at the end of this section; Q-C and Q-D are open.
+Status: accepted (PR #76, 2026-12-18; Q-C and Q-D as recommended); C-80…C-89 implemented with N270–N272, C-90 (starter) follows in its own PR. Source: the December 2026 review triage, F3, which Cas accepted on 2026-12-18: `useRoute().query()` and `hash()`, `go(path, { replace })`, and a navigation that only changes the query or hash keeps the page mounted. No new export: the public entry stays at 13 names (C-1). Rule IDs continue at `C-80`. Choices beyond the triage are T23–T28 in the table at the end of this section; Q-C and Q-D are open.
 
 Until now a query-only `go('/posts?page=2')` runs the whole pipeline: the page's module is loaded again, the outlet shows the loading view, and the page is remounted with fresh state and its `onCleanup` callbacks run. That makes search boxes, tabs, filters and pagination in the URL lose focus, scroll and local state on every keystroke or click. Nothing in core lets a page read the query either, so apps parse `location.search` by hand and get no reactivity.
 

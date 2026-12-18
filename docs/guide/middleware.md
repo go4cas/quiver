@@ -57,6 +57,8 @@ Quiver finds the sections from the route's pattern before it loads the page, so 
 
 Redirects follow the same rules as a `beforeEach` redirect: the path is base-relative, query and hash are kept, and the chain stops after 10 hops with an error. When the redirect target is itself guarded, its own middleware runs too. A guard that returns the path already being navigated to doesn't stop the guards after it, so a guard that sends everyone to `/login` still reaches `/login`, and a global guard that returns `to` can't skip a section's middleware. If that path adds a query or fragment the URL lacks, such as `/posts?page=1` while going to `/posts`, Quiver goes to `/posts?page=1` instead (one redirect hop) and runs the guards again there, where the same return changes nothing. A bare path keeps the URL's own query and fragment. Before 3.2.2 such a return let the navigation through at once, skipping the later guards and dropping the query.
 
+Middleware also runs when a navigation changes only the query or hash (from 3.3 such a navigation keeps the page mounted, see [same-page navigations](./routing#same-page-navigations)). `to` is the path alone, so a section guard can't tell `?page=2` from `?page=3`; leave query checks to the page.
+
 ::: tip Guards hide pages; servers protect data
 Middleware decides what the app shows. A user can still call your API directly, so check permissions on the server too.
 :::

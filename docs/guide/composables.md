@@ -16,8 +16,8 @@ Before writing your own, check these: use `useFetch` for API calls instead of a 
 import { useRoute, useRouter, useMeta } from '@go4cas/quiver'
 
 export default function UserPage() {
-  const route = useRoute()      // path(), params(), status(), meta()
-  const router = useRouter()    // go(path), back(), forward()
+  const route = useRoute()      // path(), params(), query(), hash(), status(), meta()
+  const router = useRouter()    // go(path, { replace }), back(), forward()
   useMeta({ title: () => `User ${route.params().id}` })
 
   return html`

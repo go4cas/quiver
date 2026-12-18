@@ -174,13 +174,15 @@ afterEach(() => destroy())
 ### go
 
 ```ts
-go(path: string): Promise<void>
+go(path: string, options?: GoOptions): Promise<void>
+// GoOptions: { replace?: boolean }
 ```
 
-Navigates to a base-relative path (query and hash kept) or an absolute URL. Resolves when the navigation and its `afterEach` handlers have finished, including a guard's redirect (and that target's own guards) or the rollback after a cancel. A navigation interrupted by an unrelated one resolves quietly, without waiting for the newer one; other errors reject. Throws before `initRouter()` (`Quiver router is not initialised. Call initRouter() first.`).
+Navigates to a base-relative path (query and hash kept) or an absolute URL. A path that starts with `?` or `#` is relative to the current URL, as in an `href` (3.3). `{ replace: true }` replaces the current history entry instead of pushing one (3.3); options that aren't an object throw a `TypeError`. A navigation that changes only the query or hash runs the guards and keeps the page mounted ([same-page navigations](/guide/routing#same-page-navigations)). Resolves when the navigation and its `afterEach` handlers have finished, including a guard's redirect (and that target's own guards) or the rollback after a cancel. A navigation interrupted by an unrelated one resolves quietly, without waiting for the newer one; other errors reject. Throws before `initRouter()` (`Quiver router is not initialised. Call initRouter() first.`).
 
 ```js
 await go('/users/42?tab=activity#notes')
+await go('?page=2', { replace: true })
 ```
 
 For links, render `<a href="${url(path)}">` instead: the Navigation API makes it an in-app navigation and modifier clicks still open a new tab.
@@ -259,16 +261,19 @@ onError(({ error, to, phase }) => Sentry.captureException(error, { tags: { to, p
 useRoute(): {
   path: () => string,
   params: () => Record<string, string>,
+  query: () => URLSearchParams,  // 3.3
+  hash: () => string,            // 3.3
   status: () => RouteStatus,   // 'idle' | 'loading' | 'ready' | 'not-found' | 'error'
   meta: () => PageMeta,
 }
 ```
 
-Reactive getters for the current route, usable anywhere: templates, `watch()`, guards, stores. `path()` is base-relative and normalised (no query, hash or trailing slash), and `''` before `initRouter()`. `params()` values are decoded.
+Reactive getters for the current route, usable anywhere: templates, `watch()`, guards, stores. `path()` is base-relative and normalised (no query, hash or trailing slash), and `''` before `initRouter()`. `params()` values are decoded. `query()` returns a new `URLSearchParams` for the URL's query on every call (changing it changes nothing; navigate instead), and `hash()` the fragment with its `#`, or `''`. Both update when a navigation commits, and `hash()` also when the browser follows a fragment link itself.
 
 ```js
 const route = useRoute()
 html`<h1>User ${() => route.params().id}</h1>`
+html`<p>Tab: ${() => route.query().get('tab') ?? 'overview'}</p>`
 ```
 
 ### useRouter
@@ -277,7 +282,7 @@ html`<h1>User ${() => route.params().id}</h1>`
 useRouter(): { go: typeof go, back: () => Promise<void>, forward: () => Promise<void> }
 ```
 
-`go` is the function above; `back()` and `forward()` move through history and resolve when the navigation finishes, like `go()`.
+`go` is the function above, options included; `back()` and `forward()` move through history and resolve when the navigation finishes, like `go()`.
 
 ```js
 const router = useRouter()
@@ -338,6 +343,7 @@ All importable from the package in JSDoc or TypeScript, e.g. `/** @typedef {impo
 | `LoadingView` | `() => ArrowRenderable` |
 | `ErrorView` | `(props: ErrorViewProps) => ArrowRenderable` |
 | `ErrorViewProps` | `{ message: string, error: unknown, retry: () => Promise<void> }` |
+| `GoOptions` | `{ replace?: boolean }` (3.3) |
 | `InitRouterOptions` | `{ routes, notFound?, base?, middleware? }` |
 | `CreateAppOptions` | `{ target, layouts?, defaultLayout?, loading?, error? }` |
 | `App` | `{ destroy: () => void }` |

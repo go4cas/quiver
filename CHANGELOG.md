@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `@go4cas/quiver` (3.3, TECH-SPEC §13, C-80…C-83): `useRoute().query()` returns a new `URLSearchParams` for the current URL's query on every call, and `useRoute().hash()` its fragment with the `#` (or `''`). Both are reactive and update when a navigation commits; `hash()` also follows a fragment link the browser handles itself. No new export
+- `@go4cas/quiver` (3.3, C-83, N272): `go(path, { replace: true })` replaces the current history entry instead of pushing one (`useRouter().go` too; new `GoOptions` type). A `go()` path that starts with `?` or `#` is relative to the current URL, as in an `href`: `go('?page=2')` stays on the page
+
 - `arrow-use` (0.2.0, N260): `useFetch` accepts a function as its URL (`useFetch(() => (term ? '/api/search?q=' + term : null))`). It is read inside Arrow's `watch`: when a `reactive()` value it reads changes and the URL differs, the request in flight is aborted and the new URL is fetched; `null`, `undefined` or `''` requests nothing, and a function that throws sets `error()`. A string URL works as before
 - `arrow-use` (0.2.0, N260): `useDebounce(source, { delay = 300 })` → `{ value(), flush(), stop() }`, a debounced copy of a reactive value, for search as you type
 - `arrow-use` (0.2.0, N260): `useAsyncState(task, initial, { immediate = true })` → `{ data(), loading(), error(), execute(), reset(), stop() }`, any async `task(signal)` with `useFetch`'s rules: a new run aborts the previous one's signal, a superseded run never writes, failures become `error()` messages and `execute()` never rejects
@@ -21,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Router (3.3, C-84…C-88, N270): a navigation that changes only the query or hash keeps the page. Guards and middleware still run (`from` equals `to`) and `afterEach` fires once, but the page module isn't loaded again, the loading view doesn't show, and the page and its layout stay mounted with their state, `onCleanup` callbacks and `useMeta` watchers. Focus and the scroll position are kept too; the page scrolls to a new fragment, and Back/Forward restore the position. Before, such a navigation remounted the page. A change of path or param, `retry()`, and a page in the error state still load and remount
 - Starter and `examples/vite` (N252): `vite` `^8.4.4`. The starter's Playwright config passes `--bypass-lock` to its two dev servers, because Vite 8.4's process lock otherwise refuses the second one
 - Docs (N251): core's size is given as measured, about 6.4 KB gzipped without Arrow, instead of "a few hundred lines"; a repo test keeps it under 8 KB
 

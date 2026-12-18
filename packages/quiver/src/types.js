@@ -76,6 +76,12 @@
  */
 
 /** @typedef {'idle' | 'loading' | 'ready' | 'not-found' | 'error'} RouteStatus */
+
+/**
+ * Options for `go()` (3.3, C-83).
+ * @typedef {Object} GoOptions
+ * @property {boolean} [replace] replace the current history entry instead of pushing one (default false)
+ */
 /** @typedef {string | (() => string)} MetaValue */
 
 export {}

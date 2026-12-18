@@ -118,8 +118,64 @@ html`<p>${() => route.path()} · user ${() => route.params().id}</p>`
 |---|---|
 | `path()` | the base-relative path, normalised: no query, hash or trailing slash (`''` before `initRouter()`) |
 | `params()` | `{ id: '42' }`, decoded |
+| `query()` | a new [`URLSearchParams`](https://developer.mozilla.org/docs/Web/API/URLSearchParams) for the URL's query (3.3) |
+| `hash()` | the fragment with its `#`, like `location.hash`, or `''` (3.3) |
 | `status()` | `'idle'`, `'loading'`, `'ready'`, `'not-found'` or `'error'` |
 | `meta()` | the page's `meta` export |
+
+## Query and hash
+
+Search terms, tabs, filters and page numbers belong in the URL, so they survive a reload and can be shared. Read them with `query()` and `hash()`, and change them by navigating:
+
+```js
+import { html } from '@arrow-js/core'
+import { go, useRoute } from '@go4cas/quiver'
+
+function Posts() {
+  const route = useRoute()
+  const page = () => Number(route.query().get('page') ?? 1)
+  return html`
+    <p>Page ${page}</p>
+    <a href="?page=${() => page() + 1}">Next</a>
+    <button @click="${() => go('?page=1', { replace: true })}">First</button>
+  `
+}
+```
+
+- `query()` returns a new `URLSearchParams` on every call, so repeated keys work (`getAll('tag')`) and changing the copy changes nothing. To change the query, navigate.
+- A path that starts with `?` or `#` is relative to the current page, in `go()` as in an `href`: `go('?page=2')` stays on this page. Use `url()` for paths that start with `/`.
+- `go(path, { replace: true })` replaces the current history entry instead of adding one. Use it for state that changes as the user types, so Back leaves the page rather than undoing each keystroke.
+
+### Same-page navigations
+
+A navigation that changes only the query or the hash keeps the page. Guards and middleware still run (with `from` equal to `to`) and `afterEach` fires once, but the page module isn't loaded again, the loading view doesn't show, and the page and its layout stay mounted: their local state, `onCleanup` callbacks and `useMeta` watchers are kept. Focus and the scroll position stay too, so a search box that writes `?q=` keeps the cursor. The page scrolls to a fragment when the new URL has one, and Back and Forward restore the position.
+
+Anything that depends on the query reads it inside a `() =>` slot, a `watch()` or a `useMeta` function, as above. A change of path, including a new param (`/users/1` to `/users/2`), is a new page and remounts, and so does `retry()`. A guard that cancels a query change keeps the old query; one that redirects to another page leaves.
+
+A search box, debounced with [`useDebounce`](/arrow-use/useDebounce) from arrow-use, writing the term to the URL as the user types:
+
+```js
+import { html, reactive, watch } from '@arrow-js/core'
+import { go, useRoute } from '@go4cas/quiver'
+import { useDebounce } from 'arrow-use'
+
+function Search() {
+  const route = useRoute()
+  const input = reactive({ term: route.query().get('q') ?? '' })
+  const term = useDebounce(() => input.term, { delay: 250 })
+  let first = true
+  watch(term.value, (value) => {
+    if (first) { first = false; return }
+    go(value ? '?q=' + encodeURIComponent(value) : '?', { replace: true })
+  })
+  return html`
+    <input aria-label="Search" value="${input.term}" @input="${(e) => { input.term = e.target.value }}">
+    <p>Results for ${() => route.query().get('q') ?? 'everything'}</p>
+  `
+}
+```
+
+Guards receive paths only (`from`, `to`), so they can't see the query a navigation is going to. Decide on the query in the page, which reads it with `query()`.
 
 ## Navigating
 
@@ -140,6 +196,7 @@ import { useRouter } from '@go4cas/quiver'
 
 const router = useRouter()
 await router.go('/users/42?tab=activity')   // query and hash are kept
+await router.go('?tab=billing', { replace: true })   // same page, no new history entry
 await router.back()
 await router.forward()
 ```
@@ -182,6 +239,7 @@ beforeEach(({ from, to }) => {
 ```
 
 - Guards may be async. They run in registration order, and the first `false` or path to another page wins.
+- Guards also run when only the query or hash changes, with `from` equal to `to`; the page stays mounted unless one cancels or redirects ([same-page navigations](#same-page-navigations)).
 - Cancelling keeps the page that's on screen, with its URL, query and hash (a fragment the browser set itself, like `#top`, included), and leaves history as it was: Back after a cancelled click goes where it went before. On the first load there is no previous page, so `false` redirects to `/`.
 - Where the browser supports [precommit handlers](#browser-support), the guards for a link click, `go()` or a replace run before the navigation commits: a cancel changes nothing, so after going Back, the Forward entries are still there, and a redirect commits once, at its target.
 - A redirect keeps its query and hash. A redirect to the path being navigated to doesn't stop the guards after it (middleware included), so a guard without a `to !== '/login'` check still reaches `/login`. If it adds a query or fragment the URL lacks (`/posts?page=1` while going to `/posts`), Quiver goes to that URL and runs the guards once more there; a bare path keeps the URL's own query and fragment.
