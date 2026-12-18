@@ -51,12 +51,12 @@ export default defineConfig({
   // Fixed ports with --strictPort, so workspace runs can't collide (CI-1).
   webServer: [
     {
-      command: 'vite --port 5173 --strictPort',
+      command: 'vite --port 5173 --strictPort --bypass-lock',
       url: ROOT,
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: 'vite --port 5174 --strictPort',
+      command: 'vite --port 5174 --strictPort --bypass-lock',
       env: { QUIVER_BASE: '/sub/app/' },
       url: SUBPATH,
       reuseExistingServer: !process.env.CI,

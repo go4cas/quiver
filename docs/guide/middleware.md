@@ -47,7 +47,7 @@ The build fails, rather than run only some guards, when it can't be sure it foun
 
 ## Order
 
-On every navigation, guards run in this order. The first one that cancels or redirects stops the rest.
+On every navigation, guards run in this order. The first one that cancels, or redirects to another path, stops the rest.
 
 1. guards registered with `beforeEach()`, in registration order
 2. global middleware, in file-name order
@@ -55,7 +55,7 @@ On every navigation, guards run in this order. The first one that cancels or red
 
 Quiver finds the sections from the route's pattern before it loads the page, so a section guard runs before the page's code is downloaded. A path that matches no route (the not-found page) runs global middleware only.
 
-Redirects follow the same rules as a `beforeEach` redirect: the path is base-relative, query and hash are kept, and the chain stops after 10 hops with an error. When the redirect target is itself guarded, its own middleware runs too. A guard that returns the path already being navigated to lets the navigation through, so a guard that sends everyone to `/login` still reaches `/login`.
+Redirects follow the same rules as a `beforeEach` redirect: the path is base-relative, query and hash are kept, and the chain stops after 10 hops with an error. When the redirect target is itself guarded, its own middleware runs too. A guard that returns the path already being navigated to doesn't stop the guards after it, so a guard that sends everyone to `/login` still reaches `/login`, and a global guard that returns `to` can't skip a section's middleware. If that path adds a query or fragment the URL lacks, such as `/posts?page=1` while going to `/posts`, Quiver goes to `/posts?page=1` instead (one redirect hop) and runs the guards again there, where the same return changes nothing. A bare path keeps the URL's own query and fragment. Before 3.2.2 such a return let the navigation through at once, skipping the later guards and dropping the query.
 
 ::: tip Guards hide pages; servers protect data
 Middleware decides what the app shows. A user can still call your API directly, so check permissions on the server too.

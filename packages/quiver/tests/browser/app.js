@@ -59,7 +59,8 @@ const cleaned = []
 /** @param {unknown} content */
 const Shell = (content) => html`<div data-layout="shell">${content}</div>`
 
-const flags = { denyOverview: false, holdLogin: false, flakyLoads: false, bounce: '', vault: /** @type {'open' | 'locked' | 'login'} */ ('open') }
+// `same`: a guard redirects /vault/* to its own path ('path') or adds a query or fragment to it (N250).
+const flags = { denyOverview: false, holdLogin: false, flakyLoads: false, bounce: '', same: '', vault: /** @type {'open' | 'locked' | 'login'} */ ('open') }
 // `?vault=login` on the first URL sets the section's mode before startup.
 const startMode = new URLSearchParams(location.search).get('vault')
 // `?bounce=<target>` on the first URL sets where /bounce redirects before startup.
@@ -94,6 +95,7 @@ async function start() {
     if (to === '/admin') return '/login'
     if (to === '/login' && flags.holdLogin) await gate('login')
     if (to === '/bounce') return flags.bounce || false
+    if (flags.same && to.startsWith('/vault')) return flags.same === 'path' ? to : to + flags.same
   })
   afterEach(({ to, status }) => { log.push(`${to}:${status}`) })
 
