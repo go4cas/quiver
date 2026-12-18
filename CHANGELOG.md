@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Router (3.3, C-84…C-88, N280, N283): a navigation that changes only the query or hash keeps the page. Guards and middleware still run (`from` equals `to`) and `afterEach` fires once, but the page module isn't loaded again, the loading view doesn't show, and the page and its layout stay mounted with their state, `onCleanup` callbacks and `useMeta` watchers. Focus and the scroll position are kept too; the page scrolls to a new fragment, and Back/Forward restore the position. Before, such a navigation remounted the page. A change of path or param, `retry()`, and a page in the error state still load and remount
+- Repo (N271): Dependabot no longer proposes `@types/node` major updates. Core type-checks its Node code against the 22.x types, matching its Node 22.12 minimum
 - Starter and workspace (N270): `jsdom` `~31.0.1` (was `^31.0.0`) and `vitest` `^5.1.2`. jsdom 31.1 and later fail to start under Bun, which the starter's `bunfig.toml` runs Vitest on, so a fresh starter's `bun run test` failed on every jsdom test; Dependabot skips jsdom minor updates until Bun catches up
 - Starter and `examples/vite` (N252): `vite` `^8.4.4`. The starter's Playwright config passes `--bypass-lock` to its two dev servers, because Vite 8.4's process lock otherwise refuses the second one
 - Docs (N251): core's size is given as measured, about 6.4 KB gzipped without Arrow, instead of "a few hundred lines"; a repo test keeps it under 8 KB

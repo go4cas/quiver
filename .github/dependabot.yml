@@ -22,6 +22,11 @@ updates:
       # (NOTES N270). Patches still come; drop this once Bun has it.
       - dependency-name: jsdom
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Core's src/node/ and bin/ run on Node 22.12+, and jsconfig.node.json type-checks
+      # them against @types/node, so it stays on the 22 line: a newer major would let
+      # typecheck pass on APIs Node 22 lacks (TECH-SPEC Q-A, NOTES N80, N271).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   # Workflows pin actions to full commit SHAs with a `# vX.Y.Z` comment (audit S05);
   # Dependabot updates both.
