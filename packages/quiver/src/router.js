@@ -774,7 +774,7 @@ function handleNavigate(event) {
   // focus and scroll too, decided now because intercept()'s options are fixed
   // here (C-88, T25). It scrolls if it ends up somewhere else or to a
   // fragment. Back/Forward keep the browser's own scroll restoration: Firefox
-  // doesn't restore the position from a manual event.scroll() (N273).
+  // doesn't restore the position from a manual event.scroll() (N283).
   const keep = !info?.retry && from !== null && from === to
   const traversal = event.navigationType === 'traverse'
   const manual = keep ? (traversal ? { focusReset: 'manual' } : { focusReset: 'manual', scroll: 'manual' }) : {}

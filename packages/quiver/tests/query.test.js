@@ -288,7 +288,7 @@ describe('focus and scroll (C-88)', () => {
     const [hashed, plain, back] = nav.intercepts
     expect(hashed.scrolled).toHaveBeenCalledTimes(1)
     expect(plain.scrolled).not.toHaveBeenCalled()
-    // Back/Forward keep the browser's own restoration (N273).
+    // Back/Forward keep the browser's own restoration (N283).
     expect(back).toMatchObject({ type: 'traverse', focusReset: 'manual', scroll: undefined })
     expect(back.scrolled).not.toHaveBeenCalled()
   })
