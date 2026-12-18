@@ -86,6 +86,24 @@ html`${() => userState.users.map((user) => UserCard(user).key(user.id))}`
 
 The outer `() =>` makes the list reactive; `.key()` lets Arrow keep each instance's DOM and state across changes. Use a stable id, never the index. In a keyed item, a slot that is sometimes a template must always be one: write ``` ${() => (cond ? html`<b>done</b>` : html``)} ```, not `: ''` ([why](./troubleshooting#a-list-stops-rendering-after-an-item-is-removed)).
 
+## Menus and popovers
+
+For a dropdown menu, a popover or a tooltip that closes when the user clicks outside it or presses Escape, use the HTML `popover` attribute rather than an outside-click listener. Every browser that has the Navigation API supports it, and the browser handles light dismiss, Escape, focus return and the top layer:
+
+```js
+export function SortMenu({ onSort }) {
+  return html`
+    <button popovertarget="sort-menu">Sort</button>
+    <div id="sort-menu" popover>
+      <button @click="${() => onSort('name')}" popovertarget="sort-menu" popovertargetaction="hide">By name</button>
+      <button @click="${() => onSort('date')}" popovertarget="sort-menu" popovertargetaction="hide">By date</button>
+    </div>
+  `
+}
+```
+
+There is no JavaScript to clean up, so it also works in a `component()` nested inside a page, where `onCleanup` may not run ([why](./troubleshooting#cleanup-never-runs)). Give each popover a unique `id`. To place it beside its button, use CSS anchor positioning, or a `position: fixed` rule of your own.
+
 ## Styling a component
 
 Each component has a CSS file beside it, imported from `src/style.css` (before `effects.css`). JS never imports CSS, so the same code runs with or without a bundler.

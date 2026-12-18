@@ -112,9 +112,14 @@
   letter-spacing: 0.02em;
 }
 
+.VPHero .text {
+  color: #ffffff !important;
+  max-width: 640px;
+}
+
 .VPHero .tagline {
-  color: rgba(255, 255, 255, 0.48) !important;
-  max-width: 520px;
+  color: rgba(255, 255, 255, 0.64) !important;
+  max-width: 560px;
 }
 
 .VPHero .VPButton.brand {

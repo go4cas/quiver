@@ -30,6 +30,8 @@ jobs:
           bun-version: 1.4.x
       - run: bun install --frozen-lockfile
       - run: bun run docs:build
+      # The starter, built into the site at /quiver/demo/ (N254).
+      - run: bun run docs:demo
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs/.vitepress/dist

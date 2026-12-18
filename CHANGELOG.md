@@ -33,6 +33,9 @@ Published as `@go4cas/quiver` 3.3.0 and `arrow-use` 0.2.0 (N291). Query and hash
 - Repo (N271): Dependabot no longer proposes `@types/node` major updates. Core type-checks its Node code against the 22.x types, matching its Node 22.12 minimum
 - Starter and workspace (N270): `jsdom` `~31.0.1` (was `^31.0.0`) and `vitest` `^5.1.2`. jsdom 31.1 and later fail to start under Bun, which the starter's `bunfig.toml` runs Vitest on, so a fresh starter's `bun run test` failed on every jsdom test; Dependabot skips jsdom minor updates until Bun catches up
 - Starter and `examples/vite` (N252): `vite` `^8.4.4`. The starter's Playwright config passes `--bypass-lock` to its two dev servers, because Vite 8.4's process lock otherwise refuses the second one
+- Docs (N254): the docs site has a live demo of the starter at <https://go4cas.github.io/quiver/demo/>, built by `bun run docs:demo` and deployed with the docs
+- Docs (N255): the home page leads with what you build and a page-as-a-file example, gives core's size and the supported browsers, and links the demo. A new five-minute [tutorial](https://go4cas.github.io/quiver/guide/tutorial) builds a Vite app with a page, a parameter page, a layout and `useFetch`
+- Docs (N256): the components guide shows the HTML `popover` attribute for menus and popovers that close on an outside click or Escape, instead of an outside-click listener
 - Docs (N251): core's size is given as measured, about 6.4 KB gzipped without Arrow, instead of "a few hundred lines"; a repo test keeps it under 8 KB
 
 - Claude Code plugin (N241): version 3.3.0 in `plugin.json` and `marketplace.json`, following core. It went to 3.2.1 after that release (it had stayed at 3.0.0, although its `/add-*` commands changed in 3.2.0 and 3.2.1), so `/plugin update` picks up the current commands; from now on the plugin's version follows core's (RELEASING.md). `/add-page` and `/add-feature` now point to `useRoute().query()`, `useDebounce` and `useAsyncState`
