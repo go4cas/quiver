@@ -51,7 +51,8 @@ import quiver from '@go4cas/quiver/vite'
 import quiverBun from '@go4cas/quiver/bun'
 import routes, { notFound } from 'quiver:routes'
 import app from 'quiver:app'
-import { useFetch, useStorage, useMediaQuery, useEventListener } from 'arrow-use'
+import { useFetch, useStorage, useMediaQuery, useEventListener, useDebounce, useAsyncState } from 'arrow-use'
+import type { UseDebounceReturn, UseAsyncStateReturn } from 'arrow-use'
 import { defineConfig } from 'vite'
 
 const manifest: RouteManifest = routes
@@ -64,8 +65,13 @@ const options: AppOptions = { target: '#app', base: '/sub/app/', defaultLayout: 
 export const mount = (): App => createApp({ target: '#app' })
 export const start = (): Promise<App> => createApp(appManifest, options)
 export const startRouter = () => initRouter({ routes: manifest, notFound, middleware })
+// arrow-use 0.2: a URL function, and the generic returns keep their T.
+export const search = useFetch(() => (Math.random() > 0.5 ? '/api' : null))
+export const term: UseDebounceReturn<string> = useDebounce(() => 'q', { delay: 250 })
+export const count: UseAsyncStateReturn<number> = useAsyncState(async (signal: AbortSignal) => (signal.aborted ? 0 : 1), 0)
+export const isSupported: boolean = useStorage('k', 1).supported() && useMediaQuery('(x)').supported() && search.supported()
 export const used = [createApp, initRouter, url('/'), useRoute, useRouter, beforeEach(guard), manifest, notFound,
-  appManifest.routes, middleware.global, nav, useFetch, useStorage, useMediaQuery, useEventListener]
+  appManifest.routes, middleware.global, nav, useFetch, useStorage, useMediaQuery, useEventListener, useDebounce, useAsyncState]
 
 // The plugins where consumers put them, so their return types must be assignable.
 export const viteConfig = defineConfig({ base: '/sub/app/', plugins: [quiver(), quiver({ dir: 'src/pages' }), quiver({ srcDir: 'src' })] })

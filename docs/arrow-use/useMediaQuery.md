@@ -35,6 +35,7 @@ Prefer CSS `@media` for styling. Use this when the logic changes: rendering a di
 |---|---|---|
 | `matches()` | `boolean` | whether the query matches now |
 | `stop()` | `() => void` | stops following changes; `matches()` keeps its last value; idempotent |
+| `supported()` | `boolean` | whether `matchMedia` exists, so a `false` from `matches()` means the query doesn't match rather than "no browser" (0.2.0) |
 
 ## Behaviour
 

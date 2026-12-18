@@ -70,6 +70,8 @@ describe('U-6: getters plus stop', () => {
     useStorage: () => api.useStorage('k', 0),
     useMediaQuery: () => api.useMediaQuery('(min-width: 1px)'),
     useEventListener: () => api.useEventListener(new EventTarget(), 'x', () => {}),
+    useDebounce: () => api.useDebounce(() => 1),
+    useAsyncState: () => api.useAsyncState(async () => 1, 0, { immediate: false }),
   }
 
   it('covers every export', () => {

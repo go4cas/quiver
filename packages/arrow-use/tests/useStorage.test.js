@@ -219,3 +219,19 @@ describe('useStorage: construction only reads (N130)', () => {
     expect(s.value()).toBe(0)
   })
 })
+
+describe('useStorage: supported() (U-13)', () => {
+  it('is true with a storage area', () => {
+    expect(useStorage('k', 1).supported()).toBe(true)
+  })
+
+  it('is false when opening the area throws, and values live in memory', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const s = useStorage('k', 1)
+    expect(s.supported()).toBe(false)
+    s.set(2)
+    expect(s.value()).toBe(2)
+  })
+})

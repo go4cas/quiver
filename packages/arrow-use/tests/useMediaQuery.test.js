@@ -72,3 +72,14 @@ describe('useMediaQuery', () => {
     expect(m.matches()).toBe(false)
   })
 })
+
+describe('useMediaQuery: supported() (U-13)', () => {
+  it('is true with matchMedia', () => {
+    expect(useMediaQuery('(min-width: 1px)').supported()).toBe(true)
+  })
+
+  it('is false without matchMedia', () => {
+    vi.stubGlobal('matchMedia', undefined)
+    expect(useMediaQuery('(min-width: 1px)').supported()).toBe(false)
+  })
+})

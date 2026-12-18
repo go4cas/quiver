@@ -55,6 +55,7 @@ const tab = useStorage('last-tab', 'overview', {
 | `set(value)` | `(value: T) => void` | stores a value |
 | `remove()` | `() => void` | removes the key; `value()` goes back to `initial` |
 | `stop()` | `() => void` | stops following other tabs; idempotent |
+| `supported()` | `boolean` | whether the storage area exists and could be opened; when `false`, values live in memory for this page only (0.2.0) |
 
 ## Behaviour
 

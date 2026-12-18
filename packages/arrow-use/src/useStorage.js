@@ -21,6 +21,7 @@ import { reactive, onCleanup } from '@arrow-js/core'
  * @property {(value: T) => void} set  stores a value
  * @property {() => void} remove  removes the key; `value()` goes back to `initial`
  * @property {() => void} stop  stops following changes from other tabs; idempotent
+ * @property {() => boolean} supported  whether the storage area exists and could be opened; when `false`, values live in memory only (TECH-SPEC U-13)
  */
 
 /**
@@ -95,6 +96,7 @@ export function useStorage(key, initial, options = {}) {
     set,
     remove,
     stop,
+    supported: () => area !== null,
   }
 }
 

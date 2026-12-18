@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `arrow-use` (0.2.0, N260): `useFetch` accepts a function as its URL (`useFetch(() => (term ? '/api/search?q=' + term : null))`). It is read inside Arrow's `watch`: when a `reactive()` value it reads changes and the URL differs, the request in flight is aborted and the new URL is fetched; `null`, `undefined` or `''` requests nothing, and a function that throws sets `error()`. A string URL works as before
+- `arrow-use` (0.2.0, N260): `useDebounce(source, { delay = 300 })` → `{ value(), flush(), stop() }`, a debounced copy of a reactive value, for search as you type
+- `arrow-use` (0.2.0, N260): `useAsyncState(task, initial, { immediate = true })` → `{ data(), loading(), error(), execute(), reset(), stop() }`, any async `task(signal)` with `useFetch`'s rules: a new run aborts the previous one's signal, a superseded run never writes, failures become `error()` messages and `execute()` never rejects
+- `arrow-use` (0.2.0, N260): `useFetch`, `useStorage` and `useMediaQuery` return `supported()`, whether the browser API they wrap exists, so a fallback value can be told apart from a real one
+- TECH-SPEC U-12 (function inputs, read inside `watch`) and U-13 (`supported()`), and §8.2 with the 0.2 signatures. The arrow-use example has a debounced search and a `useAsyncState` task, with e2e tests; the docs have a page for each new composable
+
 ### Fixed
 
 - Guards and middleware (N250): a guard that returns the path being navigated to no longer ends the guard chain. Before, the guards after it were skipped, so a global guard or `beforeEach` returning `to` let a navigation past a section's `_middleware.js` (an auth check included), and a same-path redirect that added a query (`/posts?page=1` while going to `/posts`) was let through with the query dropped. Now the later guards run; a return that adds or changes a query or fragment navigates to that URL (one redirect hop) and runs the guards again there. A bare path keeps the URL's own query and fragment, so a guard that sends everyone to `/login` still reaches `/login`, query included

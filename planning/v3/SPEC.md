@@ -39,7 +39,7 @@ These are symptoms of the template model, not Audition problems. v3 turns Quiver
 |---|---|---|---|
 | **Core** `@go4cas/quiver` | `initRouter`, `go`, `beforeEach`, `afterEach`, `onError`, `url()`, `useRoute`, `useRouter`, `useMeta`, `provide`/`inject`, `createApp` (target, layouts, `defaultLayout`, loading/error views, `destroy`) | `@arrow-js/core` only | npm package, plain ESM + generated `.d.ts` (D20) |
 | **Route discovery** `@go4cas/quiver/vite`, `@go4cas/quiver/bun`, `quiver routes` CLI | One shared scanner: `pages/` → manifest | Its bundler / none | Subpath exports + bin |
-| **Composables** `arrow-use` (D4) | `useFetch`, `useStorage`, `useMediaQuery`, `useEventListener` (v0.1) | `@arrow-js/core` only (peer) | npm package |
+| **Composables** `arrow-use` (D4) | `useFetch`, `useStorage`, `useMediaQuery`, `useEventListener` (v0.1); `useDebounce`, `useAsyncState` (v0.2) | `@arrow-js/core` only (peer) | npm package |
 | **Recipes** | `theme` (`tokens.css` + `base.css`), `Link`, toasts, theme switcher, `useForm`, `hmrState`, layouts, loading/error views | Core + composables | Shipped as files in the core tarball (`recipes/`); copied into apps by the `/add-*` commands of the Quiver Claude Code plugin (D32) |
 | **Starter** `starter/` | Demo app: pages, themes, recipes in use | Vite | `bunx degit go4cas/quiver/starter` (Q1) |
 

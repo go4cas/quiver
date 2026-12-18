@@ -35,7 +35,8 @@ packages/quiver/     # @go4cas/quiver — the core package, edit with care
                      # ports 5185 and 5195)
 
 packages/arrow-use/  # arrow-use — Arrow-only composables (VueUse-style), no Quiver imports (SPEC §7, TECH-SPEC §8)
-├── src/             # index.js (re-exports only), useFetch.js, useStorage.js, useMediaQuery.js, useEventListener.js
+├── src/             # index.js (re-exports only), useFetch.js, useStorage.js, useMediaQuery.js, useEventListener.js,
+│                    # useDebounce.js, useAsyncState.js, errorMessage.js (internal helper, not exported)
 ├── tests/           # Unit tests against bare @arrow-js/core (jsdom; no-browser.test.js runs in node)
 └── example/         # Vanilla Arrow app behind an import map (no Quiver, no bundler); e2e smoke test, port 5183
 
@@ -263,8 +264,10 @@ Call these inside a page or component function, never at module scope; the excep
 - `useRouter()` → `{ go(path), back(), forward() }` — navigation; each returns a promise that resolves when the navigation finishes
 - `url(path)` (from `@go4cas/quiver`) → the base-aware href for a base-relative path; absolute URLs pass through
 - `useForm(values, { validate, onSubmit })` → `{ form, handleSubmit, field(name) }` — form state; `validate` may be sync or async, return `{}` when valid or `{ fieldName: 'message' }` on errors; a thrown or rejected `validate` or `onSubmit` is caught, written to `form.message`, and `submitting` is released; each submit clears `submitted`/`message` first and hands `validate` and `onSubmit` one deep snapshot of the values (N140, N221): supported values are primitives and plain objects and arrays of them; anything else (`Date`, `Map`, `File`, a function) stops the submit with a `form.message`
-- `useFetch(url, options)` (from `arrow-use`) → `{ data(), loading(), error(), status(), refetch(), reset(), stop() }` — HTTP with reactive state; options: `{ immediate = true, transform, ...fetchOptions }`; refetch aborts the previous in-flight request; `stop()` aborts and ignores later refetches; anything thrown (even by `transform`, which is synchronous) lands in `error()`, and an abort, including the caller's `signal`, is not an error. **Use this for API calls — do not hand-roll fetch + loading/error state.**
-- `useStorage(key, initial, { storage, serializer })`, `useMediaQuery(query)`, `useEventListener(target, type, handler, options)` (from `arrow-use`) → `{ value(), set(), remove(), stop() }`, `{ matches(), stop() }`, `{ stop() }` — persisted state synced across tabs (creating it only reads; a failed write keeps the value in memory), a reactive media query, a listener removed on unmount. Use these instead of hand-wiring `localStorage`, `matchMedia` or `addEventListener` in a component
+- `useFetch(url, options)` (from `arrow-use`) → `{ data(), loading(), error(), status(), refetch(), reset(), stop(), supported() }` — HTTP with reactive state; `url` is a string or a function returning one (read inside Arrow's `watch`: a different URL aborts the request in flight and refetches, `null`/`undefined`/`''` requests nothing, a throw lands in `error()`); options: `{ immediate = true, transform, ...fetchOptions }`; refetch aborts the previous in-flight request; `stop()` aborts and ignores later refetches; anything thrown (even by `transform`, which is synchronous) lands in `error()`, and an abort, including the caller's `signal`, is not an error. **Use this for API calls — do not hand-roll fetch + loading/error state.**
+- `useStorage(key, initial, { storage, serializer })`, `useMediaQuery(query)`, `useEventListener(target, type, handler, options)` (from `arrow-use`) → `{ value(), set(), remove(), stop() }`, `{ matches(), stop() }`, `{ stop() }` — persisted state synced across tabs (creating it only reads; a failed write keeps the value in memory), a reactive media query, a listener removed on unmount. Use these instead of hand-wiring `localStorage`, `matchMedia` or `addEventListener` in a component. `useStorage` and `useMediaQuery` also return `supported()`
+- `useDebounce(source, { delay = 300 })` (from `arrow-use`) → `{ value(), flush(), stop() }` — a debounced copy of `source()`, a function read inside `watch`; pair it with a `useFetch` URL function for search as you type instead of a hand-rolled `setTimeout`
+- `useAsyncState(task, initial, { immediate = true })` (from `arrow-use`) → `{ data(), loading(), error(), execute(), reset(), stop() }` — any `async (signal) => …` work with `useFetch`'s rules (a new run aborts the old one's signal, a superseded run never writes, a throw lands in `error()` as a message, `execute()` never rejects). Use it instead of hand-rolled loading/error state for work that isn't one JSON request
 - `useToast()` → `{ success(msg, opts), error(msg, opts), warning(msg, opts), info(msg, opts), dismiss(id) }` — **use this for user notifications — do not build ad-hoc banners.** Options per call: `{ duration, dismissible }`
 
 Keep **one** `useStorage` instance per key for the whole app (a module-level singleton, like `themeState` in the theme-switcher recipe): two instances of one key in the same tab don't see each other's writes, because the `storage` event only fires in other tabs.
@@ -282,12 +285,14 @@ Opinionated UI and helpers ship as copy-in recipes (SPEC G4, D32), not as packag
 
 ### arrow-use (`packages/arrow-use/`)
 
-Rules for every composable in the package (TECH-SPEC U-1…U-11); `tests/conventions.test.js` and `tests/repo/boundaries.test.js` check most of them:
+Rules for every composable in the package (TECH-SPEC U-1…U-13); `tests/conventions.test.js` and `tests/repo/boundaries.test.js` check most of them:
 
 - Imports are relative or exactly `@arrow-js/core` (peer only). Never `@go4cas/quiver`, never `@arrow-js/core/internal`
 - One file `src/useX.js` per composable with a named export; `src/index.js` only re-exports, plus a `/** @typedef {import('./useX.js').T} T */` line for each typedef; no default exports
 - Signature `useX(required…, options = {})`; return a plain object of zero-argument getters plus an idempotent `stop()`. Keep values raw and drive reactivity with a `reactive({ version })` counter, so getters never return reactive proxies
 - Nothing runs at import; check browser APIs (`fetch`, `matchMedia`, storage, `window`) at call time and return the no-browser defaults (TECH-SPEC §8.1 table)
+- An input that can change may be a function (U-12): read it inside Arrow's `watch(fn, after)`, compare in `after` (Arrow calls it again on every write, even of the same value), never let it throw into Arrow, and stop the watcher in `stop()`. Return `supported()` when the wrapped browser API may be missing (U-13)
+- Code shared by composables lives in a non-`use` file in `src/` (`errorMessage.js`) that `index.js` doesn't export
 - Register cleanup with `try { onCleanup(stop) } catch {}` (Arrow's `onCleanup` throws outside a component). Test both: outside → `stop()` releases; inside a mounted `component()` (`tests/helpers/mount.js`) → unmount releases. Cleanup only runs for a component that is itself the slot value (NOTES N64), or for code called in a Quiver page or layout function (N160)
 
 ### Toasts

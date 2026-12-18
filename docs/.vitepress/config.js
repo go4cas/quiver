@@ -67,6 +67,8 @@ const arrowUse = [
       { text: 'useStorage', link: '/arrow-use/useStorage' },
       { text: 'useMediaQuery', link: '/arrow-use/useMediaQuery' },
       { text: 'useEventListener', link: '/arrow-use/useEventListener' },
+      { text: 'useDebounce', link: '/arrow-use/useDebounce' },
+      { text: 'useAsyncState', link: '/arrow-use/useAsyncState' },
     ],
   },
 ]

@@ -5,7 +5,7 @@ This file ships inside `@go4cas/quiver` (`node_modules/@go4cas/quiver/AGENTS.md`
 Quiver is a small router, context and meta layer for [Arrow.js](https://arrow-js.com) apps. The stack around it:
 
 - **`@go4cas/quiver`** (core): file-based routing on the Navigation API, layouts, guards and hooks, `provide`/`inject`, `useMeta`. No styling.
-- **`arrow-use`**: Arrow-only composables (`useFetch`, `useStorage`, `useMediaQuery`, `useEventListener`), no Quiver needed.
+- **`arrow-use`**: Arrow-only composables (`useFetch`, `useStorage`, `useMediaQuery`, `useEventListener`, `useDebounce`, `useAsyncState`), no Quiver needed.
 - **Recipes**: UI and helpers you copy into the app and own, shipped in this package under `recipes/` (see below).
 - Plain JavaScript typed with JSDoc, checked by `tsc` with `checkJs` + `strict`. Don't convert files to TypeScript.
 
@@ -115,7 +115,8 @@ These are easy to get wrong and fail silently:
 
 - **Global state:** a module-scope `reactive({ … })` singleton in `src/state/`, with JSDoc on every action.
 - **Composables** are called inside a page or component function, never at module scope. They return zero-argument getters and plain action functions.
-- Use `useFetch(url, { immediate, transform, ...fetchOptions })` from `arrow-use` for HTTP (`{ data(), loading(), error(), status(), refetch(), reset(), stop() }`); don't hand-roll fetch plus loading and error state.
+- Use `useFetch(url, { immediate, transform, ...fetchOptions })` from `arrow-use` for HTTP (`{ data(), loading(), error(), status(), refetch(), reset(), stop(), supported() }`); don't hand-roll fetch plus loading and error state. From arrow-use 0.2, `url` may be a function (`() => (term ? '/api?q=' + term : null)`): it refetches, aborting the request in flight, when the URL changes, and `null` requests nothing.
+- From arrow-use 0.2: `useDebounce(() => state.term, { delay })` → `{ value(), flush(), stop() }` for search as you type (don't hand-roll `setTimeout`), and `useAsyncState((signal) => work, initial, { immediate })` → `{ data(), loading(), error(), execute(), reset(), stop() }` for async work that isn't one JSON request.
 - Use `useStorage(key, initial, { storage, serializer })`, `useMediaQuery(query)` and `useEventListener(target, type, handler)` from `arrow-use` instead of wiring `localStorage`, `matchMedia` or `addEventListener` by hand. Keep **one** `useStorage` instance per key for the whole app (a module-level singleton): two instances of one key in the same tab don't see each other's writes.
 
 ## Recipes
