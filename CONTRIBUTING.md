@@ -101,6 +101,7 @@ All three must pass before opening a PR — CI runs them on every push, along wi
 | `bun run audit` | Check the lockfile for dependency advisories |
 | `bun run recipes:sync` | Install `recipes/` into `starter/src/` by role |
 | `bun run docs:dev` | Start the documentation site locally |
+| `bun run docs:build`, then `bun run docs:demo` | Build the site, then the starter into it at `/quiver/demo/` |
 
 ---
 
