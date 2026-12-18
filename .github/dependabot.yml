@@ -17,6 +17,11 @@ updates:
     # (starter/tests/visual/README.md, "Bumping Playwright").
     ignore:
       - dependency-name: "@playwright/test"
+      # jsdom 31.1+ calls undici's `interceptors.decompress()`, which Bun's built-in
+      # `undici` (1.4.4, 1.4.5) lacks, so every jsdom test fails under `bun = true`
+      # (NOTES N270). Patches still come; drop this once Bun has it.
+      - dependency-name: jsdom
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   # Workflows pin actions to full commit SHAs with a `# vX.Y.Z` comment (audit S05);
   # Dependabot updates both.

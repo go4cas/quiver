@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Starter and workspace (N270): `jsdom` `~31.0.1` (was `^31.0.0`) and `vitest` `^5.1.2`. jsdom 31.1 and later fail to start under Bun, which the starter's `bunfig.toml` runs Vitest on, so a fresh starter's `bun run test` failed on every jsdom test; Dependabot skips jsdom minor updates until Bun catches up
 - Starter and `examples/vite` (N252): `vite` `^8.4.4`. The starter's Playwright config passes `--bypass-lock` to its two dev servers, because Vite 8.4's process lock otherwise refuses the second one
 - Docs (N251): core's size is given as measured, about 6.4 KB gzipped without Arrow, instead of "a few hundred lines"; a repo test keeps it under 8 KB
 
