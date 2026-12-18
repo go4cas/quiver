@@ -6,7 +6,7 @@ This file fixes the public surface that the build phases (P1–P8) implement. SP
 
 Every rule below has an ID (`C-…` core, `M-…` manifest, `S-…` scanner, `X-…` exports, `W-…` workspace, `CI-…` CI, `U-…` composables). A build PR cites the IDs it implements, and the review checks each one against its **Check** line. Choices this file makes that DECISIONS.md does not already cover are listed in §10 for Cas to accept or change in this PR.
 
-Contents: §1 core API · §2 navigation pipeline · §3 route manifest · §4 scanner contract · §5 package exports · §6 workspace layout · §7 CI layout · §8 composables conventions · §9 typedef index · §10 choices beyond DECISIONS.md · §11 open questions · §12 conventions layer (3.2, P9).
+Contents: §1 core API · §2 navigation pipeline · §3 route manifest · §4 scanner contract · §5 package exports · §6 workspace layout · §7 CI layout · §8 composables conventions · §9 typedef index · §10 choices beyond DECISIONS.md · §11 open questions · §12 conventions layer (3.2, P9) · §13 query and hash (3.3).
 
 ---
 
@@ -256,7 +256,7 @@ Rules:
 - **C-25** A navigation fires `afterEach` exactly once if it reaches step 5 or 6, and never if it is cancelled (`false`), redirected (the redirect target fires instead), or superseded. *Check:* unit tests for each case.
 - **C-26** Every error reaches the error view before `onError` runs (D24). *Check:* in the `onError` handler, the test asserts the error view's text is already in the target.
 - **C-27** Redirects are capped at 10 consecutive hops, counted through `info.redirects` (in-app) or the loop counter (initial load). The 11th hop goes to step 6 with `phase: 'guard'` and `Error('Too many redirects (10) from "<first to>".')`. 2.x only capped the initial load (N23). A redirect to the current normalised `to` that changes no query or fragment is not a hop: the next guard runs, on the initial load and in-app alike (C-16, N66, N250), so the cap only catches real cycles. *Check:* unit test with a guard that always redirects to a new path, and one with an unconditional `return '/login'` reaching `/login` both ways.
-- **C-28** A rollback, redirect or `retry()` never remounts a page that didn't change, and query-only changes re-run the pipeline (2.x behaviour). *Check:* existing 2.x rollback test, ported.
+- **C-28** A rollback, redirect or `retry()` never remounts a page that didn't change, and query-only changes re-run the pipeline (2.x behaviour); since 3.3 they run the guards and keep the page mounted (§13, C-84). *Check:* existing 2.x rollback test, ported.
 
 ---
 
@@ -846,3 +846,84 @@ export function createApp(appOrOptions, options)
 - **C-75** The overloads type-check in both `jsconfig` setups and in `pack:types` (TS 5.9 and repo TypeScript, `skipLibCheck: false`): one argument returns `App`, two return `Promise<App>`. *Check:* `pack:types` consumer calls both.
 - **C-76** The docs and the starter teach only the two-argument form. A "Manual setup" page documents `initRouter` + the one-argument form for apps that need their own order. *Check:* `docs.test.js` finds the page.
 - **C-77** Core still renders no `class` (C-5) and imports nothing new (C-4).
+
+---
+
+## 13. Query and hash (3.3)
+
+Status: proposed for review (2026-12-18). Source: the December 2026 review triage, F3, which Cas accepted on 2026-12-18: `useRoute().query()` and `hash()`, `go(path, { replace })`, and a navigation that only changes the query or hash keeps the page mounted. No new export: the public entry stays at 13 names (C-1). Rule IDs continue at `C-80`. Choices beyond the triage are T23–T28 in the table at the end of this section; Q-C and Q-D are open.
+
+Until now a query-only `go('/posts?page=2')` runs the whole pipeline: the page's module is loaded again, the outlet shows the loading view, and the page is remounted with fresh state and its `onCleanup` callbacks run. That makes search boxes, tabs, filters and pagination in the URL lose focus, scroll and local state on every keystroke or click. Nothing in core lets a page read the query either, so apps parse `location.search` by hand and get no reactivity.
+
+### 13.1 API
+
+```js
+/**
+ * @returns {{
+ *   path: () => string,
+ *   params: () => Record<string, string>,
+ *   query: () => URLSearchParams,          // new
+ *   hash: () => string,                    // new
+ *   status: () => RouteStatus,
+ *   meta: () => PageMeta,
+ * }}
+ */
+export function useRoute()
+
+/**
+ * @param {string} path   base-relative path, or an absolute URL; '?…' and '#…' are relative to the current path (Q-C)
+ * @param {GoOptions} [options]
+ * @returns {Promise<void>}
+ */
+export function go(path, options)
+
+/**
+ * @typedef {Object} GoOptions
+ * @property {boolean} [replace]  replace the current history entry instead of pushing one (default false)
+ */
+```
+
+`useRouter().go` is the same function, so it takes the options too. `GoOptions` is a new typedef in `types.js`, re-exported for `.d.ts` consumers like the others (§9); it is a type, not a runtime export.
+
+- **C-80** `useRoute().query()` returns a **new** `URLSearchParams` built from the current route's search string on every call. Mutating it changes nothing (to change the query, navigate). Repeated keys keep their order (`getAll('tag')`), and decoding is the platform's (`+` is a space). Before `initRouter()` and after `destroy()` it is empty. *Check:* unit test: values, a repeated key, a mutation that doesn't leak into the next call, empty before init.
+- **C-81** `useRoute().hash()` returns the current route's fragment as `URL.hash` gives it: with the leading `#`, percent-encoded as in the URL, `''` when there is none (T24). *Check:* unit test.
+- **C-82** Both getters are reactive like `path()` (C-60): read inside a `() =>` slot or a `watch()`, they update after a navigation commits a new query or hash. They read two new private fields of the router state, `search` (`URL.search`, with `?`, or `''`) and `hash`, set together with `path` in step 5 (§2) and in step 6, so a page never sees a new query with an old path. *Check:* unit test with `watch()`; the outlet test in C-84 asserts the page body itself isn't re-run.
+- **C-83** `go(path, { replace: true })` calls `navigation.navigate(url, { history: 'replace', info })`; without it, or with `replace: false`, `history` is `'auto'`, as today. Everything else about `go()` is unchanged (C-30, C-31). An `options` that isn't an object or `undefined` throws `TypeError('go(): options must be an object.')`. *Check:* unit test: entries count after a replace and after a push; the browser suite repeats it in all three engines.
+
+### 13.2 Same-page navigations
+
+A navigation is **same-page** when, after its guards have run (and any redirect has been followed), its destination path `to` equals the settled route's path, the settled route's status is `'ready'` or `'not-found'`, and it isn't a `retry()`. Only the query or the hash differ, or nothing does (a link to the current URL).
+
+- **C-84** A same-page navigation runs step 3 (guards and middleware, with `from === to`, C-71) and skips step 4: it loads no module, doesn't set `'loading'`, keeps `page`, `params`, `meta` and `layout`, and doesn't touch the outlet, so the page and layout stay mounted with their state, and no `onCleanup` callback runs. Step 5 writes only `search` and `hash`, records the settled route (the new entry), and step 8 fires `afterEach({ from, to, status })` once, with the unchanged status. *Check:* unit tests: a page function and its `onCleanup` spy are called once across `go('/posts?page=2')`; `afterEach` fires once with `from === to`; the loading view never appears.
+- **C-85** A same-page navigation keeps the page's metadata: `useMeta` watchers aren't stopped and the host title isn't put back (an exception to C-62's "every committed navigation"). A page whose title depends on the query uses a function title that reads `query()`. *Check:* unit test: a function title that reads `query()` updates; a static `useMeta` title survives.
+- **C-86** Guard outcomes on a same-page navigation are the usual ones: `false` rolls back to the previous query and hash (step 3, N126, N201); a redirect to another page leaves it and runs that page's pipeline; an error commits the error view (step 6). *Check:* unit tests for each; browser suite: a cancelled query change keeps the old query in all three engines.
+- **C-87** A same-page navigation that supersedes a load still in flight for another page (the user clicked away, then changed the query before it loaded) first puts back the settled route's state and metadata, as a rollback does (N126), then commits its query and hash. *Check:* unit test with a slow loader.
+- **C-88** Focus and scroll (T25). A navigation whose destination path equals the settled path when its `navigate` event fires is intercepted with `focusReset: 'manual'` and `scroll: 'manual'`, so typing in a search box that calls `go('?q=…', { replace: true })` keeps focus and the scroll position. If it stays same-page, the router calls `event.scroll()` only when the new URL has a hash or the navigation is a traversal (Back/Forward restores the position); if a guard sends it to another page instead, it calls `event.scroll()` before rendering that page. Every other navigation keeps the Navigation API defaults, as today. *Check:* browser suite in all three engines: focus stays in an input across a replace, a `?tab=b#details` change scrolls to `#details`, Back restores the scroll position.
+- **C-89** A fragment change the browser handles itself (a `#top` link, `location.hash = …`, §2 step 1) also updates `hash()` once it commits, through the same entry-change listener that follows it for cancels (N201). No guard runs for it, as today. *Check:* unit test with the jsdom fake; browser suite.
+- **C-28 (amended)** "query-only changes re-run the pipeline (2.x behaviour)" becomes: query- and hash-only changes run the guards and keep the page mounted (C-84). The rest of C-28 stands. `retry()` still remounts (C-46).
+
+Guards still receive paths only (`{ from, to }`, C-32): a guard that needs the query reads it after the navigation, or the page redirects. Adding the destination URL to the guard context is left for later (T27).
+
+### 13.3 Starter, docs, release
+
+- **C-90** The starter gets a search page, `src/pages/search.js` (`meta.nav: { label: 'Search' }`), that filters the demo users by `?q=`: the input's value comes from `query().get('q')`, and typing calls `go('?q=…', { replace: true })` through arrow-use's `useDebounce` (arrow-use 0.2.0, released first). Its e2e test checks that the input keeps focus while typing, that the URL and the list follow, that a reload restores the filter, and that Back goes to the page before search, not to each keystroke. The visual suite gets its screenshots. *Check:* e2e and visual tests, both projects (`root`, `subpath`).
+- **C-91** Docs, in the same PR as the code (Cas's standing rule, 2026-12-18: every change updates all the docs it touches): the routing guide gets a "Query and hash" section (reading, linking with `url()`, `go(…, { replace })`, same-page navigations and what they keep, a debounced search); the guards guide notes that guards see paths only and run on query changes; `docs/api/` documents `query()`, `hash()`, `GoOptions`; the docs landing page, the root `README.md` and `packages/quiver/README.md` mention query state where they list what the router does; AGENTS.md (repo and package), `llms.txt` and the CHANGELOG list the new getters and the option; the starter's `README`/home page link the search page. *Check:* `docs.test.js` (headings), `docs:build`, a grep in review for every page that lists `useRoute()`'s getters.
+- **C-92** 3.3.0 is a minor release: no rule above changes behaviour an app could rely on, except that a query-only navigation no longer remounts the page (C-28 amended), which is the point of the feature and goes in the CHANGELOG under "Changed". The core size budget added in 3.2.2 still holds. *Check:* the 3.2.2 size test.
+
+Order: this section (spec PR) → the 3.2.2 fix for F1 (C-16, C-27, N250; already on `main`) comes first, since both touch `decide()`. Under it a guard that returns the same path with a different query is a redirect, so its target is a same-page navigation (C-84) and keeps the page → arrow-use 0.2.0 (`useDebounce`) → the core PR (C-80…C-89) → the starter and docs PR (C-90, C-91) → release.
+
+### 13.4 Choices beyond the triage
+
+| # | Choice | Why |
+|---|---|---|
+| T23 | `query()` returns a fresh `URLSearchParams`, not a `Record<string, string>` or a reactive object | the platform type handles repeated keys and encoding; a fresh copy can't be mutated into a state the URL doesn't have |
+| T24 | `hash()` includes the `#`, like `URL.hash` and `location.hash` (Nuxt's `route.hash` does too) | one rule to remember; `''` still means none |
+| T25 | Same-page navigations keep focus and scroll by default (C-88) | the Navigation API's defaults reset focus to `<body>` and scroll to the top after every intercepted navigation, which breaks a search box; the decision is made from the path before guards, because the `intercept()` options are fixed then |
+| T26 | "Same-page" is decided by path and status, not by the route pattern: `/users/1` → `/users/2` still remounts | a new param is a new page with new data; keeping it mounted would make every `[id].js` page watch its params |
+| T27 | Guards keep `{ from, to }` as paths | a wider guard context is a public API change with no use case yet |
+| T28 | No `replace()` method on `useRouter()` | one option on `go()` covers it and keeps the surface as it is |
+
+### 13.5 Open questions
+
+- **Q-C (relative query paths).** Should `go('?page=2')` and `go('#details')` resolve against the current path, the way `<a href="?page=2">` already does in the browser? Today `go()` passes every path through `url()`, which treats `'?page=2'` as relative to the base, so it lands on the home page. Recommendation: yes, in `go()` only; `url()` keeps its rules (C-21), since an `href` of `?page=2` already works without it.
+- **Q-D (hash-only `go()`).** A `go('#details')` is a fragment navigation, which the router leaves to the browser (§2 step 1): no guards run and `go()` resolves when the browser has scrolled. Recommendation: keep that, so `go('#x')` and a `#x` link behave the same; C-89 keeps `hash()` up to date.
