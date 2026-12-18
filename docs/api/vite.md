@@ -43,7 +43,7 @@ A [manual setup](/guide/manual-setup) imports the routes alone instead: `import 
 - A scan error (duplicate routes, a nested `not-found.js`, an invalid param name) shows in Vite's error overlay in dev and fails `vite build`. Each message starts with `[quiver] ` and names the files.
 - It works in Vitest too: add it to `vitest.config.js` and tests can import `quiver:app` and `quiver:routes`.
 - The return type is a small structural type, not Vite's `Plugin`, so the package has no `vite` dependency or peer.
-- Tested with Vite 8 (`^8.3.6`, the range the starter and the example declare): the starter and [`examples/vite`](/examples#vite) build and run their e2e suites on it, and the packed types are checked inside Vite 8's `defineConfig()`. Earlier Vite versions are not tested.
+- Tested with Vite 8 (`^8.4.4`, the range the starter and the example declare): the starter and [`examples/vite`](/examples#vite) build and run their e2e suites on it, and the packed types are checked inside Vite 8's `defineConfig()`. Earlier Vite versions are not tested.
 
 ## quiver:app
 

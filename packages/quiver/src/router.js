@@ -289,19 +289,43 @@ function guardsFor(to) {
 }
 
 /**
+ * Run the guards for `to` in order. `false` and a redirect end the chain. A
+ * redirect to `to` itself is not one (N66): it ends nothing, so the guards after
+ * it still run (N250). If it names a query or fragment that `dest` lacks, it is
+ * returned as a redirect, and the guards run again on that URL, where the same
+ * return then changes nothing.
  * @param {Nav} nav
  * @param {string | null} from
  * @param {string} to
- * @returns {Promise<true | false | string | null>} null when a newer navigation took over,
- *   so a superseded navigation calls no further guards (N126)
+ * @param {string} dest the absolute URL being navigated to
+ * @returns {Promise<true | false | { href: string, to: string } | null>} null when a newer
+ *   navigation took over, so a superseded navigation calls no further guards (N126)
  */
-async function runGuards(nav, from, to) {
+async function runGuards(nav, from, to, dest) {
   for (const fn of guardsFor(to)) {
     const result = await fn({ from, to })
     if (nav !== currentNav) return null
-    if (result === false || typeof result === 'string') return result
+    if (result === false) return false
+    if (typeof result === 'string') {
+      const next = parseRedirect(result)
+      if (next.to !== to || changesUrl(next.href, dest)) return next
+    }
   }
   return true
+}
+
+/**
+ * Whether going to `href` (the same path as `dest`) changes the URL: it names a
+ * query or a fragment, and that differs from `dest`'s. A bare path keeps
+ * `dest`'s query and fragment, as a same-path redirect always has (N66).
+ * @param {string} href
+ * @param {string} dest
+ * @returns {boolean}
+ */
+function changesUrl(href, dest) {
+  const a = new URL(href)
+  const b = new URL(dest)
+  return (a.search !== '' && a.search !== b.search) || (a.hash !== '' && a.hash !== b.hash)
 }
 
 /**
@@ -336,37 +360,32 @@ const CANCEL = { kind: 'cancel' }
  * Steps 2–3: run the guards for `to` and classify their decision. `false`
  * cancels back to the last committed route; with none yet (the initial load, or
  * a navigation during startup) there is no page to stay on, so it goes to '/'
- * (C-16). A redirect to the path being navigated to proceeds, so the cap only
- * catches real cycles (N66). A redirect must stay inside the app (N129).
+ * (C-16). A redirect to the path being navigated to doesn't end the chain
+ * (runGuards), so the cap only catches real cycles (N66, N250). A redirect must
+ * stay inside the app (N129).
  * @param {Nav} nav
  * @param {string | null} from
  * @param {string} to
+ * @param {string} dest the absolute URL being navigated to
  * @param {number} redirects redirect hops already taken
  * @param {string} first the path the chain started from, for the cap's message
  * @returns {Promise<GuardOutcome>}
  */
-async function decide(nav, from, to, redirects, first) {
-  /** @type {true | false | string | null} */
-  let result
+async function decide(nav, from, to, dest, redirects, first) {
+  /** @type {true | false | { href: string, to: string } | null} */
+  let next
   try {
-    result = await runGuards(nav, from, to)
+    next = await runGuards(nav, from, to, dest)
   } catch (error) {
     return nav === currentNav ? { kind: 'error', error } : SUPERSEDED
   }
-  if (result === null) return SUPERSEDED
-  if (result === true) return PROCEED
-  if (result === false) {
+  if (next === null) return SUPERSEDED
+  if (next === true) return PROCEED
+  if (next === false) {
     if (settled) return CANCEL
-    result = '/'
+    if (to === '/') return PROCEED
+    next = parseRedirect('/')
   }
-  /** @type {{ href: string, to: string }} */
-  let next
-  try {
-    next = parseRedirect(result)
-  } catch (error) {
-    return { kind: 'error', error }
-  }
-  if (next.to === to) return PROCEED
   if (redirects >= MAX_REDIRECTS) {
     return { kind: 'error', error: new Error(`Too many redirects (${MAX_REDIRECTS}) from "${first}".`) }
   }
@@ -542,15 +561,16 @@ export function takeRenderErrors() {
 /**
  * @param {string | null} from
  * @param {string} to
+ * @param {string} dest the absolute URL being navigated to
  * @param {NavInfo | undefined} info
  * @param {NavOp} op
  */
-async function pipeline(from, to, info, op) {
+async function pipeline(from, to, dest, info, op) {
   const nav = begin()
   const redirects = info?.redirects ?? 0
   const first = info?.first ?? to
 
-  const outcome = await decide(nav, from, to, redirects, first)
+  const outcome = await decide(nav, from, to, dest, redirects, first)
   if (nav !== currentNav) return
 
   /** @type {PipelineError[] | null} */
@@ -602,18 +622,19 @@ function canPrecommit(event) {
  * @param {Nav} nav
  * @param {string | null} from
  * @param {string} to
+ * @param {string} dest the absolute URL being navigated to
  * @param {NavInfo | undefined} info
  * @param {NavOp} op
  * @param {{ redirect: (url: string) => void }} controller
  * @returns {Promise<{ to: string, error?: unknown, failed: boolean }>}
  */
-async function guardBeforeCommit(nav, from, to, info, op, controller) {
+async function guardBeforeCommit(nav, from, to, dest, info, op, controller) {
   const first = info?.first ?? to
   let hops = info?.redirects ?? 0
   /** @type {string | null} */
   let href = null
   for (;;) {
-    const outcome = await decide(nav, from, to, hops, first)
+    const outcome = await decide(nav, from, to, href ?? dest, hops, first)
     if (nav !== currentNav || outcome.kind === 'superseded') throw aborted()
     if (outcome.kind === 'cancel') {
       // Throwing alone aborts the navigation in Chromium, but WebKit then
@@ -650,14 +671,16 @@ async function afterCommit(nav, from, plan) {
 /** @param {NavigateEvent} event */
 function handleNavigate(event) {
   if (!event.canIntercept) return
-  if (event.hashChange) {
+  const info = /** @type {NavInfo | undefined} */ (internal.has(event.info) ? event.info : undefined)
+  // A guard's same-path redirect that only adds a fragment is still a redirect:
+  // its guards run again and the page loads (N250).
+  if (event.hashChange && !info?.redirects) {
     // The browser scrolls to the fragment itself; remember to follow the entry (N201).
     hashPending = true
     return
   }
   if (event.downloadRequest != null) return
   if (event.formData != null) return // a form POST is left to the browser
-  const info = /** @type {NavInfo | undefined} */ (internal.has(event.info) ? event.info : undefined)
   // A reload that isn't retry() (location.reload(), Vite's full reload) is a real
   // document reload, as it is without Quiver (N73).
   if (event.navigationType === 'reload' && !info?.retry) return
@@ -683,7 +706,7 @@ function handleNavigate(event) {
     // `precommitHandler` isn't in every TypeScript DOM lib yet.
     const options = {
       precommitHandler: async (/** @type {{ redirect: (url: string) => void }} */ controller) => {
-        plan = await guardBeforeCommit(nav, from, to, info, op, controller)
+        plan = await guardBeforeCommit(nav, from, to, event.destination.url, info, op, controller)
       },
       handler: async () => {
         if (plan) await afterCommit(nav, from, plan)
@@ -692,7 +715,7 @@ function handleNavigate(event) {
     event.intercept(/** @type {NavigationInterceptOptions} */ (options))
     return
   }
-  event.intercept({ handler: () => pipeline(from, to, info, op) })
+  event.intercept({ handler: () => pipeline(from, to, event.destination.url, info, op) })
 }
 
 // ---------------------------------------------------------------- lifecycle
@@ -743,7 +766,7 @@ export async function initRouter(options) {
   let errors = null
 
   for (let hops = 0; ; hops++) {
-    const outcome = await decide(nav, null, to, hops, first)
+    const outcome = await decide(nav, null, to, window.location.href, hops, first)
     if (nav !== currentNav) break
     if (outcome.kind === 'redirect') {
       history.replaceState(history.state, '', outcome.href)
