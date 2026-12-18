@@ -37,5 +37,9 @@ for a Chromium build the old image doesn't have, and every test fails with
 3. Run the `Tests` workflow on the branch with `update-screenshots` ticked, and review
    the image diff.
 
+While capturing, Playwright applies `screenshot.css` (`stylePath` in `playwright.config.js`): it puts the
+sticky menu header in normal flow, which looks the same at scroll 0 but renders the same way in
+every run (NOTES N292). Keep it to rules like that, which don't change what the page shows.
+
 Tolerance is `threshold: 0.02`, `maxDiffPixelRatio: 0.0001` (approved in the Design PR, D35).
 Don't loosen it.
