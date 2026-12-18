@@ -25,6 +25,8 @@ export function installNavigation({ precommit = false } = {}) {
   if (precommit) vi.stubGlobal('NavigationPrecommitController', function NavigationPrecommitController() {})
   /** @type {Set<(event: any) => void>} */
   const listeners = new Set()
+  /** @type {Set<() => void>} */
+  const entryListeners = new Set()
   /** @type {Promise<unknown>[]} */
   const pending = []
   let token = 0
@@ -62,13 +64,26 @@ export function installNavigation({ precommit = false } = {}) {
       info,
       navigationType: type,
       destination: { url: destination.href },
-      intercept(/** @type {{ handler?: () => Promise<void>, precommitHandler?: any }} */ options) {
+      intercept(/** @type {{ handler?: () => Promise<void>, precommitHandler?: any, focusReset?: string, scroll?: string }} */ options) {
         handler = options?.handler ?? (async () => {})
         precommitHandler = options?.precommitHandler ?? null
+        nav.intercepts.push({ url: destination.href, type, focusReset: options?.focusReset, scroll: options?.scroll, scrolled: event.scroll })
       },
+      scroll: vi.fn(),
     }
     for (const listener of [...listeners]) listener(event)
 
+    if (!handler && hashChange && type !== 'traverse') {
+      // A fragment navigation nobody intercepted: the browser commits it in
+      // place and fires currententrychange (N201, C-89).
+      entries = type === 'replace'
+        ? entries.map((e, i) => (i === index ? { key: e.key, url: destination.href } : e))
+        : [...entries.slice(0, index + 1), { key: `k${keys++}`, url: destination.href }]
+      if (type !== 'replace') index = entries.length - 1
+      sync()
+      for (const fn of [...entryListeners]) fn()
+      return { committed: Promise.resolve(), finished: Promise.resolve() }
+    }
     if (!handler) {
       nav.documentLoads.push(destination.href)
       return { committed: Promise.resolve(), finished: Promise.resolve() }
@@ -126,6 +141,12 @@ export function installNavigation({ precommit = false } = {}) {
   const nav = {
     /** @type {string[]} */
     documentLoads: [],
+    /**
+     * Every intercepted navigation: its focusReset and scroll options, and the
+     * event's scroll() spy (C-88).
+     * @type {{ url: string, type: NavType, focusReset?: string, scroll?: string, scrolled: import('vitest').Mock }[]}
+     */
+    intercepts: [],
     /** The current history entry; it changes when a listener intercepts. */
     get currentEntry() {
       entries[index].url = window.location.href
@@ -136,9 +157,11 @@ export function installNavigation({ precommit = false } = {}) {
     stack: () => ({ urls: entries.map((e) => new URL(e.url).pathname + new URL(e.url).search + new URL(e.url).hash), index }),
     addEventListener: vi.fn((/** @type {string} */ type, /** @type {any} */ fn) => {
       if (type === 'navigate') listeners.add(fn)
+      if (type === 'currententrychange') entryListeners.add(fn)
     }),
     removeEventListener: vi.fn((/** @type {string} */ type, /** @type {any} */ fn) => {
       if (type === 'navigate') listeners.delete(fn)
+      if (type === 'currententrychange') entryListeners.delete(fn)
     }),
     navigate: vi.fn((/** @type {string} */ href, /** @type {NavigateOptions} */ options = {}) =>
       dispatch(href, { info: options.info, type: options.history === 'replace' ? 'replace' : 'push' })),

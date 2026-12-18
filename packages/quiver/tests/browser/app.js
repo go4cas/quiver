@@ -48,19 +48,41 @@ const routes = {
   // Section middleware (C-71): '/vault' guards itself and every route under it.
   '/vault': () => ({ default: Page('Vault') }),
   '/vault/:id': () => ({ default: Page('Vault item') }),
+  // Same-page navigations (C-84, C-88): the input writes ?q= as you type and
+  // must keep focus; the page counts its renders and cleanups.
+  '/search': () => ({
+    default: () => {
+      searchRenders.count++
+      onCleanup(() => { cleaned.push('search') })
+      const route = useRoute()
+      return html`
+        <h1>Search</h1>
+        <input aria-label="Search" value="${route.query().get('q') ?? ''}" @input="${(/** @type {Event} */ e) => {
+          go('?q=' + encodeURIComponent(/** @type {HTMLInputElement} */ (e.target).value), { replace: true })
+        }}">
+        <p data-testid="term">${() => route.query().get('q') ?? ''}</p>
+        <p data-testid="hash">${() => route.hash()}</p>
+        <div style="height: 300vh"></div>
+        <h2 id="details">Details</h2>
+        <div style="height: 300vh"></div>
+      `
+    },
+  }),
   '/flaky': () => {
     if (!flags.flakyLoads) throw new Error('Flaky failed to load')
     return { default: Page('Flaky') }
   },
 }
 
+/** How many times the search page rendered. */
+const searchRenders = { count: 0 }
 /** @type {string[]} the pages whose onCleanup ran */
 const cleaned = []
 /** @param {unknown} content */
 const Shell = (content) => html`<div data-layout="shell">${content}</div>`
 
 // `same`: a guard redirects /vault/* to its own path ('path') or adds a query or fragment to it (N250).
-const flags = { denyOverview: false, holdLogin: false, flakyLoads: false, bounce: '', same: '', vault: /** @type {'open' | 'locked' | 'login'} */ ('open') }
+const flags = { denySearch: false, denyOverview: false, holdLogin: false, flakyLoads: false, bounce: '', same: '', vault: /** @type {'open' | 'locked' | 'login'} */ ('open') }
 // `?vault=login` on the first URL sets the section's mode before startup.
 const startMode = new URLSearchParams(location.search).get('vault')
 // `?bounce=<target>` on the first URL sets where /bounce redirects before startup.
@@ -91,6 +113,7 @@ let retry = null
 async function start() {
   beforeEach(async ({ to }) => {
     if (to === '/denied') return false
+    if (to === '/search' && flags.denySearch) return false
     if (to === '/' && flags.denyOverview) return false
     if (to === '/admin') return '/login'
     if (to === '/login' && flags.holdLogin) await gate('login')
@@ -126,6 +149,9 @@ Object.assign(window, {
     release: (name) => { gate(name); gates[name].open() },
     status: () => route.status(),
     path: () => route.path(),
+    query: () => route.query().toString(),
+    hash: () => route.hash(),
+    searchRenders,
     cleaned,
     retry: () => /** @type {() => Promise<void>} */ (retry)(),
     destroy,

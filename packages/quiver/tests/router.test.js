@@ -159,7 +159,9 @@ describe('intercept filter (§2 step 1)', () => {
     nav.dispatch('/users', { type: 'push', downloadRequest: 'file.txt' })
     nav.dispatch('/#section', { type: 'push' })
     await nav.idle()
-    expect(nav.documentLoads).toHaveLength(3)
+    // The fake commits a fragment change in place, as the browser does.
+    expect(nav.documentLoads).toHaveLength(2)
+    expect(window.location.hash).toBe('#section')
     expect(g).not.toHaveBeenCalled()
   })
 

@@ -61,12 +61,12 @@ createApp({ target: '#app', layouts: { default: DefaultLayout }, loading, error 
 | `initRouter({ routes, notFound?, base?, middleware? })` | starts routing; resolves once the first route is ready. `middleware: { global?, sections? }` (3.2) adds guards that run after `beforeEach` |
 | `createApp({ target, layouts?, defaultLayout?, loading?, error? })` | mounts the outlet into `target`. `createApp(app, { target, base?, … })` (3.2) takes the `quiver:app` manifest, provides its config and nav, starts the router and mounts; it returns a promise |
 | `destroy()` | tears down router, guards, hooks, context, meta watchers and the mounted target; runs the page's cleanups and restores the host page's title and description |
-| `go(path)` | navigates; returns a promise that settles when the navigation finishes |
+| `go(path, { replace? })` | navigates; returns a promise that settles when the navigation finishes. `replace: true` replaces the history entry; a path starting with `?` or `#` is relative to the current page (3.3) |
 | `url(path)` | adds the base to a base-relative path, for `href` and `src` |
 | `beforeEach(fn)` | guard `({ from, to })`: return `false` to cancel (the page on screen stays, history unchanged; without the browser's precommit handlers a cancelled click after Back drops the Forward entries), a base-relative path to redirect (an absolute URL or a path outside the base is a guard error; returning the path being navigated to lets the later guards run, and applies any query or fragment it adds), anything else to proceed; returns an unregister function |
 | `afterEach(fn)` | `({ from, to, status })` after each committed navigation |
 | `onError(fn)` | `({ error, from, to, phase })` for `'guard'`, `'load'` and `'render'` errors |
-| `useRoute()` | `{ path(), params(), status(), meta() }`, reactive |
+| `useRoute()` | `{ path(), params(), query(), hash(), status(), meta() }`, reactive; `query()` is a fresh `URLSearchParams`, `hash()` includes the `#` (3.3) |
 | `useRouter()` | `{ go, back, forward }` |
 | `useMeta({ title, … })` | sets document meta; values may be functions (reactive). A page without it gets the host page's title and description back |
 | `provide(key, value)` / `inject(key, fallback)` | app-global context; last `provide` wins |
@@ -93,6 +93,8 @@ export default UserPage
 ```
 
 `meta.layout` names a file in `src/layouts/`; pages without it get `default`. An unknown name is a build warning and renders the page bare with a `console.warn`. `meta.nav: { label, order }` adds the page to the menu layout's sidebar (not on a `[param]` route).
+
+Query and hash (3.3): keep search terms, tabs, filters and page numbers in the URL. Read them with `useRoute().query().get('q')` inside a `() =>` slot; change them with `go('?q=' + encodeURIComponent(term), { replace: true })` (debounce with `useDebounce`) or a link `href="?page=2"`. A navigation that changes only the query or hash runs the guards and middleware but keeps the page mounted: no reload, no loading view, local state, `onCleanup` and `useMeta` watchers kept, focus and scroll kept (it scrolls to a new fragment, and Back/Forward restore the position). A param change (`/users/1` → `/users/2`) or `retry()` remounts. Guards see paths only, not the query.
 
 Navigation: a plain `<a href="${url('/users')}">` or the `Link` recipe. Never add an `@click` that calls `go()` to a link: the Navigation API already intercepts the click, and the handler breaks Cmd/Ctrl/middle-click. Use `go()` for programmatic navigation (after a form submits).
 

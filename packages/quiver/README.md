@@ -1,6 +1,6 @@
 # @go4cas/quiver
 
-A drop-in router, context and meta layer for [Arrow.js](https://arrow-js.com) apps: routing on the Navigation API with layouts, guards, `afterEach`/`onError` hooks and base paths, `provide`/`inject`, and `useMeta`. Since 3.2 it also reads your app's folders (`pages/`, `layouts/`, `middleware/`, `views/`, `app.config.js`) into one `quiver:app` module, through a Vite plugin, a `Bun.build` plugin or the `quiver` CLI. Plain JavaScript with generated `.d.ts` types; `@arrow-js/core` is the only peer dependency, and no CSS ships with it.
+A drop-in router, context and meta layer for [Arrow.js](https://arrow-js.com) apps: routing on the Navigation API with layouts, guards, `afterEach`/`onError` hooks, base paths and query state (`useRoute().query()`, `go(path, { replace })`), `provide`/`inject`, and `useMeta`. Since 3.2 it also reads your app's folders (`pages/`, `layouts/`, `middleware/`, `views/`, `app.config.js`) into one `quiver:app` module, through a Vite plugin, a `Bun.build` plugin or the `quiver` CLI. Plain JavaScript with generated `.d.ts` types; `@arrow-js/core` is the only peer dependency, and no CSS ships with it.
 
 ```bash
 bun add @go4cas/quiver @arrow-js/core

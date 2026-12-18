@@ -9,6 +9,8 @@ import { reactive } from '@arrow-js/core'
  * @typedef {Object} RouterState
  * @property {RouteStatus} status
  * @property {string} path               base-relative, '' before initRouter()
+ * @property {string} search             the URL's query with its `?`, or '' (C-82)
+ * @property {string} hash               the URL's fragment with its `#`, or '' (C-82)
  * @property {Record<string, string>} params
  * @property {PageMeta} meta
  * @property {Page | null} page
@@ -23,6 +25,8 @@ function freshState() {
   return /** @type {RouterState} */ (reactive({
     status: 'idle',
     path: '',
+    search: '',
+    hash: '',
     params: {},
     meta: {},
     page: null,

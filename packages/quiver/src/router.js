@@ -15,6 +15,7 @@ import {
 /** @typedef {import('./types.js').ErrorHook} ErrorHook */
 /** @typedef {import('./types.js').ErrorPhase} ErrorPhase */
 /** @typedef {import('./types.js').FinalStatus} FinalStatus */
+/** @typedef {import('./types.js').GoOptions} GoOptions */
 /** @typedef {{ error: unknown, phase: ErrorPhase }} PipelineError */
 /** @typedef {import('./state.js').RouterState} RouterState */
 /**
@@ -241,12 +242,22 @@ export function assertRouter() {
 
 /**
  * Navigate to a base-relative path (query and hash kept) or an absolute URL.
+ * A path that starts with `?` or `#` is relative to the current URL, like an
+ * `href` (Q-C).
  * @param {string} path
+ * @param {GoOptions} [options] `replace: true` replaces the current history entry (C-83)
  * @returns {Promise<void>} settles when the navigation and its afterEach handlers finish
  */
-export function go(path) {
+export function go(path, options) {
   assertRouter()
-  return run((info) => navigation.navigate(url(path), { info }))
+  if (options !== undefined && (typeof options !== 'object' || options === null)) {
+    throw new TypeError('go(): options must be an object.')
+  }
+  const history = options?.replace ? 'replace' : 'auto'
+  const href = typeof path === 'string' && (path.startsWith('?') || path.startsWith('#'))
+    ? new URL(path, navigation.currentEntry?.url ?? window.location.href).href
+    : url(path)
+  return run((info) => navigation.navigate(href, { history, info }))
 }
 
 /** @returns {Promise<void>} re-runs the pipeline for the current URL (C-46) */
@@ -392,6 +403,16 @@ async function decide(nav, from, to, dest, redirects, first) {
   return { kind: 'redirect', to: next.to, href: next.href }
 }
 
+/**
+ * The query and fragment of the current history entry, which is the URL being
+ * committed (C-82).
+ * @returns {{ search: string, hash: string }}
+ */
+function urlParts() {
+  const { search, hash } = new URL(navigation.currentEntry?.url ?? window.location.href)
+  return { search, hash }
+}
+
 /** A navigation committed: remember it as the one a cancel goes back to. */
 function markSettled() {
   unsettled = false
@@ -413,6 +434,27 @@ function onEntryChange() {
   if (withoutHash(entry.url) !== withoutHash(settled.url)) return
   settled.key = entry.key
   settled.url = entry.url
+  // hash() follows a fragment change the browser handled itself (C-89).
+  routerState.hash = new URL(entry.url).hash
+  settled.state.hash = routerState.hash
+}
+
+/**
+ * Scroll positions of the entries the user left, by key, so Back/Forward to a
+ * page that stayed mounted can put them back (C-88, N283).
+ * @type {Map<string, [number, number]>}
+ */
+const scrollPositions = new Map()
+
+/** Save the scroll position of the entry being left, and forget entries history dropped. */
+function rememberScroll() {
+  const key = navigation.currentEntry?.key
+  if (key === undefined) return
+  scrollPositions.set(key, [window.scrollX, window.scrollY])
+  if (scrollPositions.size > 50) {
+    const live = new Set(navigation.entries().map((entry) => entry.key))
+    for (const k of scrollPositions.keys()) if (!live.has(k)) scrollPositions.delete(k)
+  }
 }
 
 /** @param {string} href @returns {string} */
@@ -455,7 +497,7 @@ function rollback(op, pending = false) {
  * @returns {PipelineError[]}
  */
 function commitError(error, phase, to) {
-  Object.assign(routerState, { status: 'error', error: () => error, path: to, params: {}, page: null, layout: '', meta: {} })
+  Object.assign(routerState, { status: 'error', error: () => error, path: to, ...urlParts(), params: {}, page: null, layout: '', meta: {} })
   resetMeta()
   markSettled()
   return [{ error, phase }]
@@ -470,7 +512,7 @@ function commitError(error, phase, to) {
 async function load(nav, to) {
   clearMeta()
   unsettled = true
-  Object.assign(routerState, { status: 'loading', path: to, params: {}, meta: {}, page: null, layout: '', error: null })
+  Object.assign(routerState, { status: 'loading', path: to, ...urlParts(), params: {}, meta: {}, page: null, layout: '', error: null })
 
   /** @type {Record<string, string> | null} */
   let params = null
@@ -508,6 +550,37 @@ async function load(nav, to) {
     status: route ? 'ready' : 'not-found',
   })
   resetMeta(meta)
+  markSettled()
+  return []
+}
+
+/**
+ * Whether a navigation to `to` that passed its guards stays on the page on
+ * screen (§13.2): the same path as the settled route, which shows a page or
+ * not-found, and not a retry() (which remounts, C-46).
+ * @param {string} to
+ * @param {NavInfo | undefined} info
+ * @returns {boolean}
+ */
+function isSamePage(to, info) {
+  const status = settled?.state.status
+  return !info?.retry && settled?.state.path === to && (status === 'ready' || status === 'not-found')
+}
+
+/**
+ * Step 5 for a same-page navigation (C-84): the page, its params, meta, layout
+ * and useMeta watchers stay; only the query and fragment change. A load still
+ * in flight for another page is dropped first, as a rollback does (C-87).
+ * @returns {PipelineError[]}
+ */
+function commitSamePage() {
+  const target = /** @type {NonNullable<typeof settled>} */ (settled)
+  if (unsettled) {
+    unsettled = false
+    Object.assign(routerState, target.state)
+    resetMeta(target.state.meta)
+  }
+  Object.assign(routerState, urlParts())
   markSettled()
   return []
 }
@@ -564,6 +637,8 @@ export function takeRenderErrors() {
  * @param {string} dest the absolute URL being navigated to
  * @param {NavInfo | undefined} info
  * @param {NavOp} op
+ * @returns {Promise<boolean | undefined>} whether it committed as a same-page navigation (C-84);
+ *   undefined when it didn't commit
  */
 async function pipeline(from, to, dest, info, op) {
   const nav = begin()
@@ -575,6 +650,7 @@ async function pipeline(from, to, dest, info, op) {
 
   /** @type {PipelineError[] | null} */
   let errors
+  let same = false
   switch (outcome.kind) {
     case 'superseded':
       return
@@ -592,10 +668,16 @@ async function pipeline(from, to, dest, info, op) {
       errors = commitError(outcome.error, 'guard', to)
       break
     default:
+      if (isSamePage(to, info)) {
+        errors = commitSamePage()
+        same = true
+        break
+      }
       errors = await load(nav, to)
       if (!errors) return
   }
   await renderAndReport(nav, from, to, errors)
+  return same
 }
 
 /** A cancelled navigation that never committed rejects with this, so settle() ignores it. */
@@ -660,12 +742,19 @@ async function guardBeforeCommit(nav, from, to, dest, info, op, controller) {
  * @param {Nav} nav
  * @param {string | null} from
  * @param {{ to: string, error?: unknown, failed: boolean }} plan
+ * @param {NavInfo | undefined} info
+ * @returns {Promise<boolean | undefined>} whether it committed as a same-page navigation (C-84);
+ *   undefined when it didn't commit
  */
-async function afterCommit(nav, from, plan) {
+async function afterCommit(nav, from, plan, info) {
   if (nav !== currentNav) return
-  const errors = plan.failed ? commitError(plan.error, 'guard', plan.to) : await load(nav, plan.to)
+  const same = !plan.failed && isSamePage(plan.to, info)
+  const errors = plan.failed
+    ? commitError(plan.error, 'guard', plan.to)
+    : same ? commitSamePage() : await load(nav, plan.to)
   if (!errors) return
   await renderAndReport(nav, from, plan.to, errors)
+  return same
 }
 
 /** @param {NavigateEvent} event */
@@ -699,6 +788,30 @@ function handleNavigate(event) {
   // The route on screen, not one still loading for a superseded navigation (N126).
   const from = settled?.state.path || null
   const op = info?.op ?? { next: null }
+  // A navigation to the path on screen may keep the page (C-84), so it keeps
+  // focus and scroll too, decided now because intercept()'s options are fixed
+  // here (C-88, T25). It scrolls if it ends up somewhere else or to a
+  // fragment. Back/Forward to a kept page put back the position the router
+  // saved when that entry was left: Firefox restores none for a same-document
+  // traversal (N283).
+  rememberScroll()
+  const keep = !info?.retry && from !== null && from === to
+  const traversal = event.navigationType === 'traverse'
+  const manual = keep ? { focusReset: 'manual', scroll: 'manual' } : {}
+  /** @param {boolean | undefined} same undefined when it didn't commit here (cancelled, redirected, superseded) */
+  const scroll = (same) => {
+    if (!keep || same === undefined) return
+    if (same && traversal) {
+      const saved = scrollPositions.get(/** @type {string} */ (navigation.currentEntry?.key))
+      if (saved) {
+        window.scrollTo(saved[0], saved[1])
+        return
+      }
+    } else if (same && !new URL(event.destination.url).hash) return
+    try {
+      /** @type {any} */ (event).scroll?.()
+    } catch {}
+  }
   if (canPrecommit(event)) {
     const nav = begin()
     /** @type {{ to: string, error?: unknown, failed: boolean } | null} */
@@ -709,13 +822,17 @@ function handleNavigate(event) {
         plan = await guardBeforeCommit(nav, from, to, event.destination.url, info, op, controller)
       },
       handler: async () => {
-        if (plan) await afterCommit(nav, from, plan)
+        if (plan) scroll(await afterCommit(nav, from, plan, info))
       },
+      ...manual,
     }
     event.intercept(/** @type {NavigationInterceptOptions} */ (options))
     return
   }
-  event.intercept({ handler: () => pipeline(from, to, event.destination.url, info, op) })
+  event.intercept(/** @type {NavigationInterceptOptions} */ ({
+    handler: async () => scroll(await pipeline(from, to, event.destination.url, info, op)),
+    ...manual,
+  }))
 }
 
 // ---------------------------------------------------------------- lifecycle
@@ -842,5 +959,6 @@ export function resetRouter() {
   settled = null
   unsettled = false
   hashPending = false
+  scrollPositions.clear()
   phase = 'off'
 }
