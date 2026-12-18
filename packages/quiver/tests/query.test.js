@@ -279,18 +279,22 @@ describe('focus and scroll (C-88)', () => {
     expect(other.scroll).toBeUndefined()
   })
 
-  it('scrolls when the new URL has a fragment; Back/Forward leave restoration to the browser', async () => {
+  it('scrolls when the new URL has a fragment, and Back puts back the saved position', async () => {
     const nav = await boot({ '/posts': mod(Page('posts')) }, { at: '/posts' })
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     await go('/posts?tab=b#details')
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(120)
     await go('/posts?tab=c')
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0)
     await useRouter().back()
     await nav.idle()
     const [hashed, plain, back] = nav.intercepts
     expect(hashed.scrolled).toHaveBeenCalledTimes(1)
     expect(plain.scrolled).not.toHaveBeenCalled()
-    // Back/Forward keep the browser's own restoration (N283).
-    expect(back).toMatchObject({ type: 'traverse', focusReset: 'manual', scroll: undefined })
+    // Back puts back the position saved when the entry was left (N283).
+    expect(back).toMatchObject({ type: 'traverse', focusReset: 'manual', scroll: 'manual' })
     expect(back.scrolled).not.toHaveBeenCalled()
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 120)
   })
 
   it('scrolls when a same-path navigation ends on another page (precommit redirect)', async () => {

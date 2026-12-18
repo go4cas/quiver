@@ -439,6 +439,24 @@ function onEntryChange() {
   settled.state.hash = routerState.hash
 }
 
+/**
+ * Scroll positions of the entries the user left, by key, so Back/Forward to a
+ * page that stayed mounted can put them back (C-88, N283).
+ * @type {Map<string, [number, number]>}
+ */
+const scrollPositions = new Map()
+
+/** Save the scroll position of the entry being left, and forget entries history dropped. */
+function rememberScroll() {
+  const key = navigation.currentEntry?.key
+  if (key === undefined) return
+  scrollPositions.set(key, [window.scrollX, window.scrollY])
+  if (scrollPositions.size > 50) {
+    const live = new Set(navigation.entries().map((entry) => entry.key))
+    for (const k of scrollPositions.keys()) if (!live.has(k)) scrollPositions.delete(k)
+  }
+}
+
 /** @param {string} href @returns {string} */
 const withoutHash = (href) => href.split('#')[0]
 
@@ -773,15 +791,23 @@ function handleNavigate(event) {
   // A navigation to the path on screen may keep the page (C-84), so it keeps
   // focus and scroll too, decided now because intercept()'s options are fixed
   // here (C-88, T25). It scrolls if it ends up somewhere else or to a
-  // fragment. Back/Forward keep the browser's own scroll restoration: Firefox
-  // doesn't restore the position from a manual event.scroll() (N283).
+  // fragment. Back/Forward to a kept page put back the position the router
+  // saved when that entry was left: Firefox restores none for a same-document
+  // traversal (N283).
+  rememberScroll()
   const keep = !info?.retry && from !== null && from === to
   const traversal = event.navigationType === 'traverse'
-  const manual = keep ? (traversal ? { focusReset: 'manual' } : { focusReset: 'manual', scroll: 'manual' }) : {}
+  const manual = keep ? { focusReset: 'manual', scroll: 'manual' } : {}
   /** @param {boolean | undefined} same undefined when it didn't commit here (cancelled, redirected, superseded) */
   const scroll = (same) => {
-    if (!keep || traversal || same === undefined) return
-    if (same && !new URL(event.destination.url).hash) return
+    if (!keep || same === undefined) return
+    if (same && traversal) {
+      const saved = scrollPositions.get(/** @type {string} */ (navigation.currentEntry?.key))
+      if (saved) {
+        window.scrollTo(saved[0], saved[1])
+        return
+      }
+    } else if (same && !new URL(event.destination.url).hash) return
     try {
       /** @type {any} */ (event).scroll?.()
     } catch {}
@@ -933,5 +959,6 @@ export function resetRouter() {
   settled = null
   unsettled = false
   hashPending = false
+  scrollPositions.clear()
   phase = 'off'
 }
