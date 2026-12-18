@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docs (N251): core's size is given as measured, about 6.4 KB gzipped without Arrow, instead of "a few hundred lines"; a repo test keeps it under 8 KB
 
 - Claude Code plugin (N241): version 3.2.1 in `plugin.json` and `marketplace.json` (was 3.0.0, although its `/add-*` commands changed in 3.2.0 and 3.2.1), so `/plugin update` picks up the current commands. From now on the plugin's version follows core's (RELEASING.md)
+- Docs (3.3.0 docs audit, N290): the migration guide has a "From 3.2 to 3.3" section (query-only navigations keep the page, a guard returning `to` no longer ends the guards, arrow-use 0.2.0, the jsdom hold for starter copies); troubleshooting explains a page that doesn't follow a query-only change; the state guide treats the query as route state; the AI guide's rules and the `/add-page` and `/add-feature` commands point to `useRoute().query()`, `useDebounce` and `useAsyncState`; the routing guide's search example clears the query without leaving a bare `?`
 - Docs (N242): `docs/api/client.md` explains why the virtual modules are named `quiver:app` and `quiver:routes` rather than `virtual:…`. The name was reviewed after 3.2.1 and kept (D42); nothing changes for apps
 
 ## [3.2.1] - 2026-11-12

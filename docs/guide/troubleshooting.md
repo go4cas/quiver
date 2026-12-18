@@ -115,6 +115,10 @@ The `storage` event only fires in other tabs, so two instances of one key in the
 
 A composable called at module scope runs once for the life of the app. Call composables inside the page or component function.
 
+## The page doesn't update when only the query changes
+
+From 3.3, a navigation that changes only the query or hash (`?page=2`, `#details`) keeps the page mounted instead of loading it again ([same-page navigations](./routing#same-page-navigations)). A value read once in the page body, such as `route.query().get('page')` or `location.search` outside a slot, keeps its first value. Read the query inside a `() =>` slot, a `watch()`, a `useMeta` function or a `useFetch` URL function, so it follows the URL.
+
 ## A theme change doesn't reach my component
 
 The component hard-codes a colour, or misses a hook class. Use `--q-*` tokens for every colour, radius, shadow and font, and add `q-panel` to cards so the theme effects apply ([Theming](./theming)).

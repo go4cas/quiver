@@ -154,3 +154,17 @@ Copies keep working, since a recipe in your app never changes on an upgrade. Two
 - **`Link`'s active state.** `aria-current="page"` is now only on the current page's own link. A link to a section above it (`/users` on `/users/42`) gets `data-active="section"` instead, and the current page's link `data-active="page"`. If your CSS styles `[aria-current="page"]` to highlight a parent section, style `[data-active]` instead (the layouts recipe's `layouts.css` does).
 
 The [CHANGELOG](https://github.com/go4cas/quiver/blob/main/CHANGELOG.md) lists the other recipe fixes, such as `useForm`'s deep snapshot of the values.
+
+## From 3.2 to 3.3
+
+Update both packages: `@go4cas/quiver` `^3.3.0` and `arrow-use` `^0.2.0`. No export is removed or renamed, and nothing in `main.js` or the folder conventions changes. Two behaviours do:
+
+- **A query-only navigation keeps the page.** Going from `/posts?page=1` to `/posts?page=2`, or to a new `#fragment`, runs the guards and `afterEach` but no longer loads and remounts the page: its local state, `onCleanup` callbacks, `useMeta` watchers, focus and scroll position stay. A page that read `location.search` once in its body and counted on the remount to read it again now shows the old value: read [`useRoute().query()`](./routing#query-and-hash) inside a `() =>` slot, a `watch()` or a `useFetch` URL function instead. A change of path or param still remounts.
+- **A guard that returns the path being navigated to no longer ends the guards.** Before, `return to` (or a redirect to the same path) skipped the guards and middleware after it, a section's `_middleware.js` included, and dropped a query it added. Now the later guards run, and a query or fragment it adds is navigated to. If a guard returned `to` to skip later checks, return nothing instead; it never skipped them on purpose.
+
+New things to adopt:
+
+- [`useRoute().query()` and `hash()`](./routing#query-and-hash), `go(path, { replace: true })`, and `go('?page=2')` relative to the current page
+- From `arrow-use` 0.2.0: a function as [`useFetch`](/arrow-use/useFetch)'s URL, which refetches when it changes, [`useDebounce`](/arrow-use/useDebounce), [`useAsyncState`](/arrow-use/useAsyncState), and `supported()` on `useFetch`, `useStorage` and `useMediaQuery`
+
+An app made from the starter that runs Vitest on Bun (its `bunfig.toml` has `[run] bun = true`) should keep `jsdom` at `~31.0.1`: jsdom 31.1 and later fail to start under Bun's built-in `undici`, and every jsdom test fails ([troubleshooting](./troubleshooting#undiciinterceptors-decompress-is-not-a-function-in-unit-tests)). Starters from 3.3 on declare it that way.

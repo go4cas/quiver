@@ -78,7 +78,7 @@ If your tool reads neither file, paste these into its instructions. They are the
 5. **A slot that is sometimes a template is always a template**: ``` html`` ```, not `''`.
 6. **Paths are base-relative**; only `url(path)` adds the base, for `href`s. Never add an `@click` that calls `go()` to a link.
 7. **Startup**: `beforeEach()`/`afterEach()`/`onError()`, then `await createApp(app, { target })` with `quiver:app`; the step-by-step order is `provide()` → guards and hooks → `await initRouter()` → `createApp()`.
-8. **Use what exists**: `useFetch` (arrow-use) for API calls, `useToast` (recipe) for notifications, `--q-*` tokens for every colour.
+8. **Use what exists**: `useFetch` (arrow-use) for API calls, `useDebounce` (arrow-use) for search as you type, `useToast` (recipe) for notifications, `useRoute().query()` and `go('?…', { replace: true })` for state in the URL (not `location.search`), `--q-*` tokens for every colour.
 :::
 
 ## Working on Quiver itself
