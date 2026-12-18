@@ -577,8 +577,8 @@ These turn SPEC §7 "Composables" (D7, D8) into checks. P6 implements them; the 
 - **U-9 Typed.** Every export has `@param`/`@returns` JSDoc and the package typechecks under `strict` + `checkJs`; `prepack`'s `.d.ts` has no `any` on exported signatures except where the JSDoc says `any` on purpose (`useFetch` `data()`). *Check:* `bun run typecheck`; P8 inspects the `.d.ts`.
 - **U-10 Plain ESM + JSDoc, no build** (D16). *Check:* X-3.
 - **U-11 Vanilla Arrow example.** `packages/arrow-use/example/` uses every composable (0.2: including a debounced search, `useDebounce` feeding a `useFetch` URL function) with only `@arrow-js/core` and `arrow-use` behind an import map, and an e2e smoke test runs in CI. *Check:* the test.
-- **U-12 Function inputs** (0.2, N250). An input that can change may be a function. It is read inside Arrow's `watch(fn, after)`, so the composable follows the `reactive()` values it reads; `after` compares with the last value (Arrow calls it again on every write, even of the same value), a throwing function never throws into Arrow, and `stop()` and unmounting stop the watcher. Applies to `useFetch`'s `url` and `useDebounce`'s `source`; `useEventListener`'s target function stays read once (Arrow has no element ref to watch). *Check:* per-composable tests that a change re-runs, a same-value write doesn't, and `stop()`/unmount stop following.
-- **U-13 `supported()`** (0.2, N250). A composable whose browser API may be missing returns `supported(): boolean`, so a no-browser default (`matches()` is `false`) can be told apart from a real value: `useFetch` (a global `fetch`), `useStorage` (the storage area could be opened), `useMediaQuery` (`matchMedia`). Composables that need no browser API (`useDebounce`, `useAsyncState`) and `useEventListener` (whose target is the caller's) have none. *Check:* the no-browser test expects `false`, the jsdom tests `true`.
+- **U-12 Function inputs** (0.2, N260). An input that can change may be a function. It is read inside Arrow's `watch(fn, after)`, so the composable follows the `reactive()` values it reads; `after` compares with the last value (Arrow calls it again on every write, even of the same value), a throwing function never throws into Arrow, and `stop()` and unmounting stop the watcher. Applies to `useFetch`'s `url` and `useDebounce`'s `source`; `useEventListener`'s target function stays read once (Arrow has no element ref to watch). *Check:* per-composable tests that a change re-runs, a same-value write doesn't, and `stop()`/unmount stop following.
+- **U-13 `supported()`** (0.2, N260). A composable whose browser API may be missing returns `supported(): boolean`, so a no-browser default (`matches()` is `false`) can be told apart from a real value: `useFetch` (a global `fetch`), `useStorage` (the storage area could be opened), `useMediaQuery` (`matchMedia`). Composables that need no browser API (`useDebounce`, `useAsyncState`) and `useEventListener` (whose target is the caller's) have none. *Check:* the no-browser test expects `false`, the jsdom tests `true`.
 
 ### 8.1 v0.1 signatures
 
@@ -627,7 +627,7 @@ export function useEventListener(target, type, handler, options)
 | `useMediaQuery` | `matches() === false` |
 | `useEventListener` | no listener; `stop()` is a no-op |
 
-### 8.2 v0.2 additions (N250)
+### 8.2 v0.2 additions (N260)
 
 ```js
 /**
