@@ -772,14 +772,16 @@ function handleNavigate(event) {
   const op = info?.op ?? { next: null }
   // A navigation to the path on screen may keep the page (C-84), so it keeps
   // focus and scroll too, decided now because intercept()'s options are fixed
-  // here (C-88, T25). It scrolls if it ends up somewhere else, to a fragment,
-  // or is Back/Forward (which restores the position).
+  // here (C-88, T25). It scrolls if it ends up somewhere else or to a
+  // fragment. Back/Forward keep the browser's own scroll restoration: Firefox
+  // doesn't restore the position from a manual event.scroll() (N273).
   const keep = !info?.retry && from !== null && from === to
-  const manual = keep ? { focusReset: 'manual', scroll: 'manual' } : {}
+  const traversal = event.navigationType === 'traverse'
+  const manual = keep ? (traversal ? { focusReset: 'manual' } : { focusReset: 'manual', scroll: 'manual' }) : {}
   /** @param {boolean | undefined} same undefined when it didn't commit here (cancelled, redirected, superseded) */
   const scroll = (same) => {
-    if (!keep || same === undefined) return
-    if (same && !new URL(event.destination.url).hash && event.navigationType !== 'traverse') return
+    if (!keep || traversal || same === undefined) return
+    if (same && !new URL(event.destination.url).hash) return
     try {
       /** @type {any} */ (event).scroll?.()
     } catch {}
