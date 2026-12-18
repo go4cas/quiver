@@ -121,7 +121,11 @@ The component hard-codes a colour, or misses a hook class. Use `--q-*` tokens fo
 
 ## `npm run dev` fails with a Node error
 
-Vite 8, Quiver's Vite plugin and the `quiver` CLI need Node 22.12+. The starter's tests (Vitest 5 with jsdom 31) need more: Node 22.22.2+ on the 22 line, 24.15+ on the 24 line, or 26+. Check `node --version`, or use Bun.
+Vite 8, Quiver's Vite plugin and the `quiver` CLI need Node 22.12+. The starter's tests (Vitest 5 with jsdom 31.0) need more: Node 22.22.2+ on the 22 line, 24.15+ on the 24 line, or 26+. Check `node --version`, or use Bun.
+
+## `undiciInterceptors.decompress is not a function` in unit tests
+
+Every jsdom test fails to start with this error when Vitest runs on Bun (the starter's `bunfig.toml` sets `[run] bun = true`) and jsdom is 31.1 or later: that jsdom calls part of `undici` that Bun's built-in `undici` doesn't have yet. The starter pins `jsdom` to `~31.0.1`; keep that range, or run Vitest on Node (`npx vitest run`).
 
 ## Still stuck?
 
