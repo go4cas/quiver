@@ -1,14 +1,17 @@
 /* Applied by Playwright only while it takes the visual-parity screenshots
    (`stylePath` in playwright.config.js), never in the app.
 
-   The menu layout's header is `position: sticky`. In a full-page capture
-   Chromium places the sticky header's layer separately, and where the
-   sidebar above it ends on a fractional pixel (the retro and mono themes
-   change the root font size), the header's text lands one device pixel up
-   or down from run to run: a stable screenshot, but a different one in
-   each CI run (NOTES N292). At scroll 0 a sticky header sits exactly where
-   a relative one does, so the screenshot shows the same page, rendered in
-   the same layer as everything around it. */
+   The menu layout's header is `position: sticky` with a `backdrop-filter`,
+   so Chromium paints it in a layer of its own. On mobile the header sits
+   below the sidebar, whose height is fractional in the themes that change
+   the root font size (retro, mono), and that layer's text lands one device
+   pixel up or down from one CI run to the next: a stable screenshot, but a
+   different one in each run (NOTES N292). At scroll 0 the header sits in
+   the same place in normal flow, and with nothing behind it to blur the
+   filter shows only the page background, so these rules change nothing the
+   screenshot means to show; they paint the header with the rest of the page. */
 .q-menu__header {
   position: relative !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
