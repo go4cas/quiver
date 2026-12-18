@@ -38,6 +38,7 @@ export default <Name>Page
    - `meta.layout` names a file in `src/layouts/` (`'menu'` is `src/layouts/menu.js`). Use `'menu'` if the app has it (the layouts recipe). Leave `layout` out for standalone screens such as login: they get `src/layouts/default.js` (the recipe's centred card). A name with no file there is a build warning, and the page renders bare. In a manual setup (`main.js` calls `initRouter()`), the name is a key of the `layouts` passed to `createApp()`, and pages without one get its `defaultLayout`.
    - Match the markup and classes of the app's existing pages (the starter uses `page`, `page__title`, `card`…).
    - For a dynamic segment, read it inside the function: `const route = useRoute()` then `${() => route.params().id}`.
+   - For state that belongs in the URL (a search term, tab, filter, page number), read `route.query().get('q')` inside a `() =>` slot and change it with `go('?q=' + encodeURIComponent(term), { replace: true })`, debounced with `useDebounce` from `arrow-use` for typing. A query-only navigation keeps the page mounted (`@go4cas/quiver` 3.3); never parse `location.search`.
    - Titles can be reactive: `useMeta({ title: () => \`Team (${state.users.length})\` })`.
    - Links: `Link` from the link recipe or `<a href="${url('/path')}">`, never an `@click` calling `go()`.
    - For API calls use `useFetch` from `arrow-use`; for notifications `useToast()` from the toasts recipe.

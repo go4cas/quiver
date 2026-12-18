@@ -80,6 +80,8 @@ const route = useRoute()
 watch(() => console.log(route.path(), route.status()))
 ```
 
+State that belongs in the URL, such as a search term, a tab or a page number, is route state too: read it with `route.query()` and change it by navigating, `go('?q=' + encodeURIComponent(term), { replace: true })`, instead of keeping a copy in a store. A navigation that changes only the query keeps the page mounted ([query and hash](./routing#query-and-hash)).
+
 ## Shared services: `provide` / `inject`
 
 For values the app sets once and components read (config, the current user, an API client), use the app-wide context instead of a store:
