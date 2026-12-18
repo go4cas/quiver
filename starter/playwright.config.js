@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from '@playwright/test'
 
 // Projects:
@@ -23,6 +24,8 @@ export default defineConfig({
       animations: 'disabled',
       caret: 'hide',
       scale: 'css',
+      // Screenshot-only CSS: the sticky header in normal flow (tests/visual/screenshot.css, N292).
+      stylePath: fileURLToPath(new URL('./tests/visual/screenshot.css', import.meta.url)),
     },
   },
   snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
