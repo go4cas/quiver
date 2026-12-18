@@ -9,6 +9,7 @@
     { "id": "GHSA-698v-4r3x-3vcv", "package": "vite", "versions": ["5.4.21"], "via": "quiver-docs > vitepress@1.6.4", "owner": "go4cas", "expires": "2027-02-11", "notes": "N150" },
     { "id": "GHSA-r825-w8mm-5pxw", "package": "vite", "versions": ["5.4.21"], "via": "quiver-docs > vitepress@1.6.4", "owner": "go4cas", "expires": "2027-02-11", "notes": "N150" },
     { "id": "GHSA-v6wh-96g9-6wx3", "package": "vite", "versions": ["5.4.21"], "via": "quiver-docs > vitepress@1.6.4", "owner": "go4cas", "expires": "2027-02-11", "notes": "N150" },
+    { "id": "GHSA-p4f5-76q4-ffq7", "package": "vite", "versions": ["5.4.21"], "via": "quiver-docs > vitepress@1.6.4", "owner": "go4cas", "expires": "2027-02-11", "notes": "N253" },
     { "id": "GHSA-67mh-4wv8-2f99", "package": "esbuild", "versions": ["0.21.5"], "via": "quiver-docs > vitepress@1.6.4 > vite@5.4.21", "owner": "go4cas", "expires": "2027-02-11", "notes": "N150" }
   ]
 }
