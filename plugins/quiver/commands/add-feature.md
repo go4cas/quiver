@@ -13,7 +13,7 @@ Write a short plan and wait for the developer's go-ahead before writing code:
 - **Pages**: each route and its purpose (`src/pages/…`)
 - **State**: each store, its data and actions (`src/state/…`)
 - **Components**: new reusable ones (`src/components/…`)
-- **Recipes and composables** it uses: `useToast` (toasts recipe) for notifications, `useForm` (recipe) for forms, `useFetch`/`useStorage` from `arrow-use` for HTTP and persistence
+- **Recipes and composables** it uses: `useToast` (toasts recipe) for notifications, `useForm` (recipe) for forms, `useFetch`/`useStorage` from `arrow-use` for HTTP and persistence, `useDebounce`/`useAsyncState` from `arrow-use` for search as you type and other async work, and `useRoute().query()` for state that belongs in the URL
 - **Navigation**: `meta.nav: { label, order }` on the pages that belong in the menu layout's sidebar (or entries in `nav` in `src/app.config.js`, if it sets one)
 - **Tests**: the e2e scenarios for the main flow, plus unit tests for state
 

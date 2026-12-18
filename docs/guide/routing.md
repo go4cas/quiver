@@ -166,7 +166,7 @@ function Search() {
   let first = true
   watch(term.value, (value) => {
     if (first) { first = false; return }
-    go(value ? '?q=' + encodeURIComponent(value) : '?', { replace: true })
+    go(value ? '?q=' + encodeURIComponent(value) : route.path(), { replace: true })
   })
   return html`
     <input aria-label="Search" value="${input.term}" @input="${(e) => { input.term = e.target.value }}">
