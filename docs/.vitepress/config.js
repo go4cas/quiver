@@ -10,6 +10,7 @@ const guide = [
     text: 'Introduction',
     items: [
       { text: 'Getting Started', link: '/guide/getting-started' },
+      { text: 'Tutorial', link: '/guide/tutorial' },
       { text: 'Why Quiver', link: '/guide/why-quiver' },
       { text: 'Examples', link: '/examples' },
       { text: 'Migrating from 2.x', link: '/guide/migration' },

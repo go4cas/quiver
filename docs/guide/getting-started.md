@@ -1,5 +1,7 @@
 # Getting Started
 
+New to Quiver? The [five-minute tutorial](./tutorial) builds a small app step by step, and the [live demo](https://go4cas.github.io/quiver/demo/) is the starter below, running. This page covers every way to install it.
+
 Quiver comes in four parts. Use the ones you need:
 
 | Part | What it is | How you get it |
