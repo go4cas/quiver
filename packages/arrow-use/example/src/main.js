@@ -1,5 +1,5 @@
 import { html, component, reactive } from '@arrow-js/core'
-import { useFetch, useStorage, useMediaQuery, useEventListener } from 'arrow-use'
+import { useFetch, useStorage, useMediaQuery, useEventListener, useDebounce, useAsyncState } from 'arrow-use'
 
 /** @typedef {{ id: number, name: string }} Item */
 
@@ -13,6 +13,24 @@ const App = component(() => {
   useEventListener(() => window, 'keydown', (event) => {
     keys.last = /** @type {KeyboardEvent} */ (event).key
   })
+
+  // Debounced search: the URL is a function of the debounced term, so useFetch
+  // requests once the typing pauses, aborting a request the next term replaces.
+  // The demo server ignores the query; the list is filtered here.
+  const search = reactive({ term: '' })
+  const term = useDebounce(() => search.term.trim().toLowerCase(), { delay: 250 })
+  const results = useFetch(() => (term.value() ? `data.json?q=${encodeURIComponent(term.value())}` : null), {
+    transform: (/** @type {Item[]} */ list) => list.map((i) => i.name),
+  })
+  const matches = () =>
+    term.value() ? (/** @type {string[] | null} */ (results.data()) ?? []).filter((name) => name.toLowerCase().includes(term.value())) : []
+
+  // Any async work, not just one request: here, two steps with the signal passed on.
+  const count = useAsyncState(async (signal) => {
+    const res = await fetch('data.json', { signal })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return /** @type {Item[]} */ (await res.json()).length
+  }, /** @type {number | null} */ (null), { immediate: false })
 
   return html`
     <h1>arrow-use example</h1>
@@ -39,6 +57,19 @@ const App = component(() => {
     <section aria-labelledby="events">
       <h2 id="events">useEventListener</h2>
       <p data-testid="key">Last key: ${() => keys.last}</p>
+    </section>
+
+    <section aria-labelledby="debounce">
+      <h2 id="debounce">useDebounce</h2>
+      <label>Search composables <input type="search" @input="${(/** @type {Event} */ e) => { search.term = /** @type {HTMLInputElement} */ (e.target).value }}" /></label>
+      <p data-testid="term">Searching for: ${() => term.value() || 'nothing'}</p>
+      <ul aria-label="Results">${() => matches().map((name) => html`<li>${name}</li>`.key(name))}</ul>
+    </section>
+
+    <section aria-labelledby="async">
+      <h2 id="async">useAsyncState</h2>
+      <p data-testid="count">${() => (count.loading() ? 'Counting…' : count.error() ?? `Composables: ${count.data() ?? '?'}`)}</p>
+      <button @click="${() => count.execute()}">Count composables</button>
     </section>
   `
 })

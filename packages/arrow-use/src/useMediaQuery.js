@@ -4,6 +4,7 @@ import { reactive, onCleanup } from '@arrow-js/core'
  * @typedef {object} UseMediaQueryReturn
  * @property {() => boolean} matches  whether the query matches now; `false` without `matchMedia`
  * @property {() => void} stop  stops following changes; idempotent
+ * @property {() => boolean} supported  whether `matchMedia` exists, so `matches()` reflects a real query (TECH-SPEC U-13)
  */
 
 /**
@@ -34,5 +35,6 @@ export function useMediaQuery(query) {
   return {
     matches: () => state.matches,
     stop,
+    supported: () => list !== null,
   }
 }

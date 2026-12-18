@@ -28,15 +28,26 @@ const Posts = component(() => {
 
 | Composable | Returns | Without a browser |
 |---|---|---|
-| `useFetch(url, { immediate = true, transform, ...fetchOptions })` | `data()`, `loading()`, `error()`, `status()`, `refetch()`, `reset()`, `stop()` | no request; `data()` is `null`, `loading()` is `false` |
-| `useStorage(key, initial, { storage = 'local', serializer = JSON })` | `value()`, `set(value)`, `remove()`, `stop()` | `value()` is `initial`; `set()` keeps the value in memory |
-| `useMediaQuery(query)` | `matches()`, `stop()` | `matches()` is `false` |
+| `useFetch(url, { immediate = true, transform, ...fetchOptions })` | `data()`, `loading()`, `error()`, `status()`, `refetch()`, `reset()`, `stop()`, `supported()` | no request; `data()` is `null`, `loading()` is `false` |
+| `useStorage(key, initial, { storage = 'local', serializer = JSON })` | `value()`, `set(value)`, `remove()`, `stop()`, `supported()` | `value()` is `initial`; `set()` keeps the value in memory |
+| `useMediaQuery(query)` | `matches()`, `stop()`, `supported()` | `matches()` is `false` |
 | `useEventListener(target, type, handler, options = {})` | `stop()` | no listener; `stop()` does nothing |
+| `useDebounce(source, { delay = 300 })` | `value()`, `flush()`, `stop()` | works the same (needs only `setTimeout`) |
+| `useAsyncState(task, initial, { immediate = true })` | `data()`, `loading()`, `error()`, `execute()`, `reset()`, `stop()` | works the same; the task decides what it uses |
 
-- **`useFetch`** fetches JSON. `refetch()` aborts the request in flight, and a superseded response never writes its result. A `signal` in the options can abort it too. Errors become `error()` messages (`'HTTP 404'`, `'Failed to fetch'`), never exceptions, whatever was thrown; an abort (including your own `signal`) is not an error. `transform` is synchronous. Any runtime with a global `fetch` (Node, Bun, Deno) makes real requests. `reset()` aborts and clears every value; `stop()` aborts and makes later `refetch()` calls do nothing.
+- **`useFetch`** fetches JSON. `refetch()` aborts the request in flight, and a superseded response never writes its result. A `signal` in the options can abort it too. Errors become `error()` messages (`'HTTP 404'`, `'Failed to fetch'`), never exceptions, whatever was thrown; an abort (including your own `signal`) is not an error. `transform` is synchronous. Any runtime with a global `fetch` (Node, Bun, Deno) makes real requests. `reset()` aborts and clears every value; `stop()` aborts and makes later `refetch()` calls do nothing. `url` may be a function, read inside Arrow's `watch`: when a `reactive()` value it reads changes and it returns a different URL, the request in flight is aborted and the new URL fetched; while it returns `null`, `undefined` or `''`, nothing is requested.
 - **`useStorage`** keeps a value in `localStorage` (or `sessionStorage` with `storage: 'session'`) as JSON, or with your own `serializer: { read, write }`. It follows writes from other tabs through the `storage` event (for `sessionStorage`, only other frames of the same tab). Creating it only reads. When storage is missing or a read or write throws (private mode, blocked storage, a full quota), that operation falls back to memory, so a stored value still loads when only writes fail. It doesn't write `initial`, and two `useStorage` calls for one key in the same tab don't sync with each other.
 - **`useMediaQuery`** tracks a CSS media query, such as `'(min-width: 40rem)'`.
 - **`useEventListener`** adds a listener and removes it on `stop()` or unmount. `target` is an element, `window`, any `EventTarget`, or a function returning one. A function is called once, at call time, so `() => window` is safe outside a browser.
+- **`useDebounce`** gives a debounced copy of a reactive value: `value()` follows `source()` once it has stayed the same for `delay` ms; each change restarts the wait. `flush()` applies a pending change now. Feed it to a `useFetch` URL function for search as you type:
+
+  ```js
+  const search = reactive({ term: '' })
+  const term = useDebounce(() => search.term, { delay: 250 })
+  const results = useFetch(() => (term.value() ? `/api/search?q=${encodeURIComponent(term.value())}` : null))
+  ```
+- **`useAsyncState`** runs any async `task(signal)` with `useFetch`'s rules: `execute()` aborts the previous run's signal, a superseded run never writes, failures become `error()` messages and `execute()` never rejects. `data()` is `initial` until a run succeeds and after `reset()`.
+- **`supported()`** on `useFetch`, `useStorage` and `useMediaQuery` says whether the browser API they wrap exists (for `useStorage`: the storage area could be opened), so a fallback value can be told apart from a real one.
 
 Types: each composable's options and return shapes are exported as types too, e.g. `/** @type {import('arrow-use').UseFetchReturn} */`.
 
@@ -52,6 +63,8 @@ Every composable here follows the same rules, and so should one you add:
 6. **Options last.** `useX(required…, options = {})`, every option optional with a default.
 7. **One file per composable.** `src/useX.js` exports `useX`; `src/index.js` re-exports them, plus their typedefs.
 8. **Plain ESM and JSDoc.** No build step. The published files are the source, and `.d.ts` files are generated from the JSDoc when the package is packed.
+9. **Functions as inputs.** An input that can change may be a function, read inside Arrow's `watch`, so the composable follows the `reactive()` values it reads. `stop()` stops the watching too.
+10. **`supported()` where it matters.** A composable whose browser API may be missing returns `supported()`.
 
 ### Cleanup and nested components
 
@@ -59,7 +72,7 @@ Arrow runs a component's `onCleanup` only when that component is itself what a s
 
 ## Example
 
-[`example/`](example/) is a vanilla Arrow app (no bundler, no Quiver) that uses all four composables through an import map. Run it from this folder with `bun example/serve.js` (a local server on `127.0.0.1` that serves only the example and the files its import map needs), then open <http://127.0.0.1:3000/>. `bun run test:e2e` runs its Playwright smoke test.
+[`example/`](example/) is a vanilla Arrow app (no bundler, no Quiver) that uses every composable through an import map, including a debounced search. Run it from this folder with `bun example/serve.js` (a local server on `127.0.0.1` that serves only the example and the files its import map needs), then open <http://127.0.0.1:3000/>. `bun run test:e2e` runs its Playwright smoke test.
 
 With no bundler, map both packages to their files, so `arrow-use` and your app share one copy of Arrow:
 
@@ -68,7 +81,7 @@ With no bundler, map both packages to their files, so `arrow-use` and your app s
   {
     "imports": {
       "@arrow-js/core": "https://cdn.jsdelivr.net/npm/@arrow-js/core@1/dist/index.mjs",
-      "arrow-use": "https://cdn.jsdelivr.net/npm/arrow-use@0.1/src/index.js"
+      "arrow-use": "https://cdn.jsdelivr.net/npm/arrow-use@0.2/src/index.js"
     }
   }
 </script>

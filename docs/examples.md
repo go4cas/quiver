@@ -58,7 +58,7 @@ Its README shows the CDN import map to use instead of `node_modules`.
 
 ## arrow-use
 
-[`packages/arrow-use/example`](https://github.com/go4cas/quiver/tree/main/packages/arrow-use/example): a vanilla Arrow app, no Quiver, no bundler, using `useFetch`, `useStorage`, `useMediaQuery` and `useEventListener` through an import map. From `packages/arrow-use/`:
+[`packages/arrow-use/example`](https://github.com/go4cas/quiver/tree/main/packages/arrow-use/example): a vanilla Arrow app, no Quiver, no bundler, using every composable through an import map, including a debounced search (`useDebounce` feeding a `useFetch` URL function) and `useAsyncState`. From `packages/arrow-use/`:
 
 ```bash
 bun example/serve.js    # http://127.0.0.1:3000/

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { reactive, nextTick } from '@arrow-js/core'
 import { useFetch } from '../src/useFetch.js'
 import { mountInComponent } from './helpers/mount.js'
 
@@ -386,5 +387,145 @@ describe('useFetch: ownership is re-checked after transform (N131)', () => {
     await inner
     expect(f.data()).toEqual({ n: 2 })
     expect(f.loading()).toBe(false)
+  })
+})
+
+describe('useFetch: a URL function (U-12)', () => {
+  it('fetches what the function returns, and again when its reactive input changes', async () => {
+    const spy = mockFetch({ ok: 1 })
+    vi.stubGlobal('fetch', spy)
+    const s = reactive({ q: 'a' })
+    const f = useFetch(() => `/api/search?q=${s.q}`)
+    expect(spy).toHaveBeenLastCalledWith('/api/search?q=a', expect.anything())
+    await vi.waitFor(() => expect(f.loading()).toBe(false))
+    s.q = 'b'
+    await nextTick()
+    expect(spy).toHaveBeenCalledTimes(2)
+    expect(spy).toHaveBeenLastCalledWith('/api/search?q=b', expect.anything())
+    expect(f.loading()).toBe(true)
+    f.stop()
+  })
+
+  it('aborts the request in flight when the URL changes; only the newer result publishes', async () => {
+    /** @type {Record<string, (body: any) => void>} */
+    const pending = {}
+    const aborted = vi.fn()
+    vi.stubGlobal('fetch', vi.fn((url, options) => {
+      options.signal.addEventListener('abort', () => aborted(url))
+      return new Promise((resolve) => {
+        pending[url] = (body) => resolve({ ok: true, status: 200, json: () => Promise.resolve(body) })
+      })
+    }))
+    const s = reactive({ q: 'a' })
+    const f = useFetch(() => `/q/${s.q}`)
+    s.q = 'b'
+    await nextTick()
+    expect(aborted).toHaveBeenCalledWith('/q/a')
+    pending['/q/b']('B')
+    pending['/q/a']('A')
+    await vi.waitFor(() => expect(f.loading()).toBe(false))
+    expect(f.data()).toBe('B')
+  })
+
+  it('does not refetch when a write leaves the URL the same', async () => {
+    const spy = mockFetch({})
+    vi.stubGlobal('fetch', spy)
+    const s = reactive({ q: 'a', other: 0 })
+    const f = useFetch(() => `/q/${s.q}`)
+    s.q = 'a'
+    await nextTick()
+    expect(spy).toHaveBeenCalledOnce()
+    f.stop()
+  })
+
+  it('requests nothing while the function returns null, undefined or an empty string', async () => {
+    const spy = mockFetch({ ok: 1 })
+    vi.stubGlobal('fetch', spy)
+    const s = reactive({ q: '' })
+    const f = useFetch(() => (s.q ? `/q/${s.q}` : null))
+    await f.refetch()
+    expect(spy).not.toHaveBeenCalled()
+    expect(f.loading()).toBe(false)
+    s.q = 'x'
+    await nextTick()
+    expect(spy).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(f.loading()).toBe(false))
+    expect(f.data()).toEqual({ ok: 1 })
+    s.q = ''
+    await nextTick()
+    expect(spy).toHaveBeenCalledOnce()
+    expect(f.data()).toEqual({ ok: 1 })
+  })
+
+  it('going to no URL aborts the request in flight', async () => {
+    const slow = hangingFetch()
+    vi.stubGlobal('fetch', slow)
+    const s = reactive({ q: 'x' })
+    const f = useFetch(() => (s.q ? `/q/${s.q}` : undefined))
+    expect(f.loading()).toBe(true)
+    s.q = ''
+    await nextTick()
+    expect(slow.aborted).toHaveBeenCalledOnce()
+    expect(f.loading()).toBe(false)
+    expect(f.error()).toBeNull()
+  })
+
+  it('with immediate: false, waits for refetch() or a URL change', async () => {
+    const spy = mockFetch({})
+    vi.stubGlobal('fetch', spy)
+    const s = reactive({ id: 1 })
+    const f = useFetch(() => `/items/${s.id}`, { immediate: false })
+    expect(spy).not.toHaveBeenCalled()
+    await f.refetch()
+    expect(spy).toHaveBeenLastCalledWith('/items/1', expect.anything())
+    s.id = 2
+    await nextTick()
+    expect(spy).toHaveBeenLastCalledWith('/items/2', expect.anything())
+    f.stop()
+  })
+
+  it('a URL function that throws sets error() and requests nothing', async () => {
+    const spy = mockFetch({})
+    vi.stubGlobal('fetch', spy)
+    const s = reactive({ bad: true })
+    const f = useFetch(() => {
+      if (s.bad) throw new Error('no id yet')
+      return '/ok'
+    })
+    expect(f.error()).toBe('no id yet')
+    expect(spy).not.toHaveBeenCalled()
+    s.bad = false
+    await nextTick()
+    expect(spy).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(f.loading()).toBe(false))
+    expect(f.error()).toBeNull()
+  })
+
+  it('stop() stops following the URL', async () => {
+    const spy = mockFetch({})
+    vi.stubGlobal('fetch', spy)
+    const s = reactive({ q: 'a' })
+    const f = useFetch(() => `/q/${s.q}`)
+    f.stop()
+    s.q = 'b'
+    await nextTick()
+    expect(spy).toHaveBeenCalledOnce()
+  })
+
+  it('inside a component: unmounting stops following the URL', async () => {
+    const spy = mockFetch({})
+    vi.stubGlobal('fetch', spy)
+    const s = reactive({ q: 'a' })
+    const { unmount } = mountInComponent(() => useFetch(() => `/q/${s.q}`))
+    await unmount()
+    s.q = 'b'
+    await nextTick()
+    expect(spy).toHaveBeenCalledOnce()
+  })
+})
+
+describe('useFetch: supported() (U-13)', () => {
+  it('is true when fetch exists', () => {
+    expect(useFetch('/x', { immediate: false }).supported()).toBe(true)
   })
 })

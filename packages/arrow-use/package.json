@@ -1,7 +1,7 @@
 {
   "name": "arrow-use",
   "version": "0.1.2",
-  "description": "Composables for Arrow.js: useFetch, useStorage, useMediaQuery, useEventListener.",
+  "description": "Composables for Arrow.js: useFetch, useStorage, useMediaQuery, useEventListener, useDebounce, useAsyncState.",
   "type": "module",
   "license": "MIT",
   "sideEffects": false,

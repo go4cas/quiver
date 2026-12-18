@@ -498,7 +498,8 @@ packages/quiver/
   vitest.config.js      environment: 'jsdom'
   AGENTS.md  llms.txt  README.md  LICENSE
 packages/arrow-use/
-  src/                  index.js, useFetch.js, useStorage.js, useMediaQuery.js, useEventListener.js
+  src/                  index.js, useFetch.js, useStorage.js, useMediaQuery.js, useEventListener.js,
+                        useDebounce.js, useAsyncState.js (0.2), errorMessage.js (internal)
   tests/  example/      vanilla Arrow app (U-11)
   jsconfig.json  jsconfig.types.json  vitest.config.js  README.md  LICENSE
 recipes/                private workspace "quiver-recipes": typecheck + tests only, never published
@@ -575,7 +576,9 @@ These turn SPEC §7 "Composables" (D7, D8) into checks. P6 implements them; the 
 - **U-8 One file per composable.** `src/useX.js` exports a named `useX`; `src/index.js` re-exports each and nothing else; no default exports. *Check:* a test lists `src/use*.js` and compares with `Object.keys(await import('../src/index.js'))`.
 - **U-9 Typed.** Every export has `@param`/`@returns` JSDoc and the package typechecks under `strict` + `checkJs`; `prepack`'s `.d.ts` has no `any` on exported signatures except where the JSDoc says `any` on purpose (`useFetch` `data()`). *Check:* `bun run typecheck`; P8 inspects the `.d.ts`.
 - **U-10 Plain ESM + JSDoc, no build** (D16). *Check:* X-3.
-- **U-11 Vanilla Arrow example.** `packages/arrow-use/example/` uses all four composables with only `@arrow-js/core` and `arrow-use` behind an import map, and an e2e smoke test runs in CI. *Check:* the test.
+- **U-11 Vanilla Arrow example.** `packages/arrow-use/example/` uses every composable (0.2: including a debounced search, `useDebounce` feeding a `useFetch` URL function) with only `@arrow-js/core` and `arrow-use` behind an import map, and an e2e smoke test runs in CI. *Check:* the test.
+- **U-12 Function inputs** (0.2, N250). An input that can change may be a function. It is read inside Arrow's `watch(fn, after)`, so the composable follows the `reactive()` values it reads; `after` compares with the last value (Arrow calls it again on every write, even of the same value), a throwing function never throws into Arrow, and `stop()` and unmounting stop the watcher. Applies to `useFetch`'s `url` and `useDebounce`'s `source`; `useEventListener`'s target function stays read once (Arrow has no element ref to watch). *Check:* per-composable tests that a change re-runs, a same-value write doesn't, and `stop()`/unmount stop following.
+- **U-13 `supported()`** (0.2, N250). A composable whose browser API may be missing returns `supported(): boolean`, so a no-browser default (`matches()` is `false`) can be told apart from a real value: `useFetch` (a global `fetch`), `useStorage` (the storage area could be opened), `useMediaQuery` (`matchMedia`). Composables that need no browser API (`useDebounce`, `useAsyncState`) and `useEventListener` (whose target is the caller's) have none. *Check:* the no-browser test expects `false`, the jsdom tests `true`.
 
 ### 8.1 v0.1 signatures
 
@@ -623,6 +626,42 @@ export function useEventListener(target, type, handler, options)
 | `useStorage` | `value() === initial`; `set` updates the in-memory value |
 | `useMediaQuery` | `matches() === false` |
 | `useEventListener` | no listener; `stop()` is a no-op |
+
+### 8.2 v0.2 additions (N250)
+
+```js
+/**
+ * @param {string | (() => string | null | undefined)} url  a function is followed (U-12); null/undefined/'' requests nothing
+ * @returns {{ …v0.1, supported: () => boolean }}
+ */
+export function useFetch(url, options)
+// useStorage and useMediaQuery also return supported() (U-13).
+
+/**
+ * @template T
+ * @param {() => T} source  read inside watch (U-12)
+ * @param {{ delay?: number }} [options]  delay default 300 (ms)
+ * @returns {{ value: () => T, flush: () => void, stop: () => void }}
+ */
+export function useDebounce(source, options)
+
+/**
+ * @template T
+ * @param {(signal: AbortSignal) => T | Promise<T>} task
+ * @param {T} initial  data() before the first success and after reset()
+ * @param {{ immediate?: boolean }} [options]  immediate default true
+ * @returns {{ data: () => T, loading: () => boolean, error: () => string | null,
+ *             execute: () => Promise<void>, reset: () => void, stop: () => void }}
+ */
+export function useAsyncState(task, initial, options)
+// useFetch's rules: a new run aborts the previous signal, a superseded run never writes, errors become
+// messages ('Task failed' for null/undefined/message-less objects), execute() never rejects.
+```
+
+| Composable | No-browser default (U-4) |
+|---|---|
+| `useDebounce` | same as in a browser (needs only `setTimeout`) |
+| `useAsyncState` | same as in a browser |
 
 ---
 

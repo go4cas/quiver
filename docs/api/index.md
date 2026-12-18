@@ -9,7 +9,7 @@ Every public entry point, with its signature, options and a short example.
 | `@go4cas/quiver/bun` | `Bun.build` plugin serving `quiver:app` and `quiver:routes` | [bun](./bun) |
 | `@go4cas/quiver/client` | types for the `quiver:app` and `quiver:routes` virtual modules | [client](./client) |
 | `quiver app`, `quiver routes` | CLI writing the app or route manifest to a file | [cli](./cli) |
-| `arrow-use` | `useFetch`, `useStorage`, `useMediaQuery`, `useEventListener` | [arrow-use](./arrow-use) |
+| `arrow-use` | `useFetch`, `useStorage`, `useMediaQuery`, `useEventListener`, `useDebounce`, `useAsyncState` | [arrow-use](./arrow-use) |
 
 ## Types
 

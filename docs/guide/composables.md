@@ -5,10 +5,10 @@ A composable is a function you call inside a page or component that hands back r
 | From | Composables | Needs |
 |---|---|---|
 | [`@go4cas/quiver`](/api/core) | `useRoute()`, `useRouter()`, `useMeta()` | the router |
-| [`arrow-use`](/arrow-use/) | `useFetch()`, `useStorage()`, `useMediaQuery()`, `useEventListener()` | only `@arrow-js/core` |
+| [`arrow-use`](/arrow-use/) | `useFetch()`, `useStorage()`, `useMediaQuery()`, `useEventListener()`, `useDebounce()`, `useAsyncState()` | only `@arrow-js/core` |
 | [recipes](/recipes/) (installed into `src/components/` and `src/composables/`) | `useToast()`, `useForm()`, `hmrState()` | only `@arrow-js/core` |
 
-Before writing your own, check these: use `useFetch` for API calls instead of a hand-rolled fetch with loading and error state, `useToast` for notifications instead of an ad-hoc banner, and `useStorage`, `useMediaQuery` and `useEventListener` instead of wiring `localStorage`, `matchMedia` or `addEventListener` by hand.
+Before writing your own, check these: use `useFetch` for API calls instead of a hand-rolled fetch with loading and error state, `useToast` for notifications instead of an ad-hoc banner, `useDebounce` instead of a hand-rolled `setTimeout` for search as you type, `useAsyncState` for other async work with loading and error state, and `useStorage`, `useMediaQuery` and `useEventListener` instead of wiring `localStorage`, `matchMedia` or `addEventListener` by hand.
 
 ## Route and navigation
 
@@ -43,7 +43,7 @@ html`
 `
 ```
 
-Every `arrow-use` composable returns getters plus `stop()`, cleans up when its `component()` unmounts or, called in a page or layout function, when the page is left (a `component()` nested inside a page's template is the exception: [why](./troubleshooting#cleanup-never-runs)), and can be imported on a server or in tests. One page per composable: [`useFetch`](/arrow-use/useFetch), [`useStorage`](/arrow-use/useStorage), [`useMediaQuery`](/arrow-use/useMediaQuery), [`useEventListener`](/arrow-use/useEventListener).
+Every `arrow-use` composable returns getters plus `stop()`, cleans up when its `component()` unmounts or, called in a page or layout function, when the page is left (a `component()` nested inside a page's template is the exception: [why](./troubleshooting#cleanup-never-runs)), and can be imported on a server or in tests. One page per composable: [`useFetch`](/arrow-use/useFetch), [`useStorage`](/arrow-use/useStorage), [`useMediaQuery`](/arrow-use/useMediaQuery), [`useEventListener`](/arrow-use/useEventListener), [`useDebounce`](/arrow-use/useDebounce), [`useAsyncState`](/arrow-use/useAsyncState).
 
 ## Toasts, forms, hot-reload state: recipes
 

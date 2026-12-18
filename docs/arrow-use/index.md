@@ -33,6 +33,10 @@ export const Posts = component(() => {
 | [`useStorage`](./useStorage) | a value persisted in `localStorage`/`sessionStorage`, synced across tabs | `value()`, `set()`, `remove()`, `stop()` |
 | [`useMediaQuery`](./useMediaQuery) | a CSS media query as a reactive boolean | `matches()`, `stop()` |
 | [`useEventListener`](./useEventListener) | an event listener that removes itself | `stop()` |
+| [`useDebounce`](./useDebounce) | a value that follows another once it stops changing (search as you type) | `value()`, `flush()`, `stop()` |
+| [`useAsyncState`](./useAsyncState) | any async task, with the same abort and stale-result rules as `useFetch` | `data()`, `loading()`, `error()`, `execute()`, `reset()`, `stop()` |
+
+`useFetch`, `useStorage` and `useMediaQuery` also return `supported()`, which says whether the browser API they wrap exists. `useDebounce`, `useAsyncState`, `supported()` and a function as `useFetch`'s URL are new in 0.2.0.
 
 ## Without a bundler
 
@@ -43,7 +47,7 @@ Map both packages to their files in an import map, so `arrow-use` and your app s
   {
     "imports": {
       "@arrow-js/core": "https://cdn.jsdelivr.net/npm/@arrow-js/core@1/dist/index.mjs",
-      "arrow-use": "https://cdn.jsdelivr.net/npm/arrow-use@0.1/src/index.js"
+      "arrow-use": "https://cdn.jsdelivr.net/npm/arrow-use@0.2/src/index.js"
     }
   }
 </script>
@@ -63,6 +67,8 @@ Every composable here follows these rules, and so should one you write:
 6. **Options last.** `useX(required…, options = {})`, every option optional with a default.
 7. **One file per composable.** `src/useX.js` exports `useX`; `src/index.js` re-exports them and their types.
 8. **Plain ESM and JSDoc.** No build step: the published files are the source, and `.d.ts` files are generated when the package is packed.
+9. **Functions as inputs.** Where an input can change, it may be a function, read inside Arrow's `watch`: the composable follows the `reactive()` values it reads (`useFetch(() => url)`, `useDebounce(() => term)`). Stopping stops the watching too.
+10. **`supported()` where it matters.** A composable that wraps a browser API which may be missing returns `supported()`, so a fallback value (`matches()` is `false`) can be told apart from a real one.
 
 ### Cleanup and nested components
 

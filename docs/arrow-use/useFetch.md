@@ -7,7 +7,8 @@ import { useFetch } from 'arrow-use'
 ```
 
 ```ts
-useFetch(url: string, options?: UseFetchOptions): UseFetchReturn
+useFetch(url: FetchUrl, options?: UseFetchOptions): UseFetchReturn
+// FetchUrl = string | (() => string | null | undefined)
 ```
 
 ## Example
@@ -45,6 +46,32 @@ await save.refetch()
 if (save.error()) toast.error(save.error())
 ```
 
+## A URL that changes
+
+Since `arrow-use` 0.2.0, `url` can be a function. It runs inside Arrow's `watch`, so when a `reactive()` value it reads changes and it returns a different URL, `useFetch` aborts the request in flight and fetches the new one. Return `null`, `undefined` or `''` to request nothing:
+
+```js
+import { component, html, reactive } from '@arrow-js/core'
+import { useDebounce, useFetch } from 'arrow-use'
+
+export const Search = component(() => {
+  const search = reactive({ term: '' })
+  const term = useDebounce(() => search.term.trim(), { delay: 250 })
+  const results = useFetch(() => (term.value() ? `/api/search?q=${encodeURIComponent(term.value())}` : null))
+
+  return html`
+    <input type="search" aria-label="Search" @input="${(e) => { search.term = e.target.value }}" />
+    <ul>${() => (results.data() ?? []).map((r) => html`<li>${r.title}</li>`.key(r.id))}</ul>
+  `
+})
+```
+
+- A write that leaves the URL the same doesn't refetch.
+- Going to no URL aborts the request in flight and keeps `data()`, `error()` and `status()`; call `reset()` to clear them.
+- With `immediate: false`, the first request waits for `refetch()`, but each later URL change still fetches.
+- A URL function that throws sets `error()` to its message and requests nothing until it returns a URL again.
+- `stop()` (or unmounting) stops following the URL.
+
 ## Options
 
 | Option | Type | Default | |
@@ -65,7 +92,8 @@ A `signal` you pass is combined with the composable's own, so either can abort t
 | `status()` | `number \| null` | HTTP status of the last response |
 | `refetch()` | `() => Promise<void>` | starts a new request, aborting the one in flight; resolves when it settles; does nothing after `stop()` |
 | `reset()` | `() => void` | aborts the request in flight and clears `data`, `error`, `status` and `loading` |
-| `stop()` | `() => void` | aborts the request in flight (`loading()` becomes `false`) and ignores later `refetch()` calls; idempotent |
+| `stop()` | `() => void` | aborts the request in flight (`loading()` becomes `false`), stops following a URL function and ignores later `refetch()` calls; idempotent |
+| `supported()` | `boolean` | whether a global `fetch` exists, so requests can be made (0.2.0) |
 
 ## Behaviour
 

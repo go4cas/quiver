@@ -5,7 +5,7 @@ Quiver comes in four parts. Use the ones you need:
 | Part | What it is | How you get it |
 |---|---|---|
 | [`@go4cas/quiver`](/api/core) | The router, layouts, guards and hooks, `provide`/`inject`, `useMeta`, plus file-based routing for Vite, Bun or a CLI | `bun add @go4cas/quiver @arrow-js/core` |
-| [`arrow-use`](/arrow-use/) | Composables for any Arrow.js app: `useFetch`, `useStorage`, `useMediaQuery`, `useEventListener` | `bun add arrow-use` |
+| [`arrow-use`](/arrow-use/) | Composables for any Arrow.js app: `useFetch`, `useStorage`, `useMediaQuery`, `useEventListener`, `useDebounce`, `useAsyncState` | `bun add arrow-use` |
 | [Recipes](/recipes/) | Theme tokens, toasts, theme switcher, layouts, loading and error views, `Link`, `useForm`, `hmrState`: code you copy into your app and own | shipped inside `@go4cas/quiver`; `/add-*` commands copy them |
 | The starter | A complete app that uses all of the above, with tests | `bunx degit go4cas/quiver/starter my-app` |
 
