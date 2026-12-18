@@ -181,10 +181,10 @@ beforeEach(({ from, to }) => {
 })
 ```
 
-- Guards may be async. They run in registration order, and the first `false` or path wins.
+- Guards may be async. They run in registration order, and the first `false` or path to another page wins.
 - Cancelling keeps the page that's on screen, with its URL, query and hash (a fragment the browser set itself, like `#top`, included), and leaves history as it was: Back after a cancelled click goes where it went before. On the first load there is no previous page, so `false` redirects to `/`.
 - Where the browser supports [precommit handlers](#browser-support), the guards for a link click, `go()` or a replace run before the navigation commits: a cancel changes nothing, so after going Back, the Forward entries are still there, and a redirect commits once, at its target.
-- A redirect keeps its query and hash. A redirect to the path being navigated to just proceeds, so a guard without a `to !== '/login'` check still reaches `/login`.
+- A redirect keeps its query and hash. A redirect to the path being navigated to doesn't stop the guards after it (middleware included), so a guard without a `to !== '/login'` check still reaches `/login`. If it adds a query or fragment the URL lacks (`/posts?page=1` while going to `/posts`), Quiver goes to that URL and runs the guards once more there; a bare path keeps the URL's own query and fragment.
 - A redirect stays inside the app. Returning an absolute URL or a path outside the base is a guard error, so a `?next=` value from the query string can't send users elsewhere. Check such values before using them in a link, too.
 - Redirect chains stop after 10 hops with an error (shown in the error view, reported to `onError` with `phase: 'guard'`).
 - `beforeEach()` returns a function that unregisters the guard.

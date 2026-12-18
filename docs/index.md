@@ -16,7 +16,7 @@ hero:
 
 features:
   - title: Drop-in router
-    details: "@go4cas/quiver adds routing on the Navigation API, layouts, guards and middleware, afterEach/onError hooks, provide/inject and useMeta to any Arrow.js app. Thirteen exports, one peer dependency, no CSS."
+    details: "@go4cas/quiver adds routing on the Navigation API, layouts, guards and middleware, afterEach/onError hooks, provide/inject and useMeta to any Arrow.js app. Thirteen exports, about 6.4 KB gzipped, one peer dependency, no CSS."
     link: /api/core
   - title: Folder conventions, any build
     details: A file in src/pages/ is a route, a file in src/layouts/ is a layout, and src/middleware/, src/views/ and app.config.js do what their names say. The Vite plugin, the Bun plugin and the quiver CLI read them the same way, so the same app works with Vite, Bun.build or no bundler at all.

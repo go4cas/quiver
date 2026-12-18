@@ -12,7 +12,7 @@
 
 - **You want a tiny reactive core.** No virtual DOM, no compiler, no JSX: Arrow's templates are tagged template literals and its state is proxied objects.
 - **You want SPA conventions without assembling them.** File-based routes, layouts, guards, loading and error views, base paths, and a working Vitest and Playwright setup in the starter.
-- **You want to read your dependencies.** Core is a few hundred lines of plain JavaScript with JSDoc types. The recipes are your own files.
+- **You want to read your dependencies.** Core is plain JavaScript with JSDoc types, about 6.4 KB gzipped without Arrow (a repo test keeps it under 8 KB). The recipes are your own files.
 - **You serve the app from a sub-path** (an admin panel under `/admin/`, a tool inside a larger site): every path is base-relative, and one `base` option moves the app.
 
 ## How it compares

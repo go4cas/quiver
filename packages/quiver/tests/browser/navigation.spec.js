@@ -4,7 +4,7 @@
 // WebKit (N155; `bun run test:browsers`).
 import { test, expect } from '@playwright/test'
 
-/** @typedef {{ flags: { denyOverview: boolean, holdLogin: boolean, flakyLoads: boolean, bounce: string }, log: string[], go: (p: string) => Promise<void>, back: () => Promise<void>, forward: () => Promise<void>, release: (name: string) => void, status: () => string, path: () => string, retry: () => Promise<void>, destroy: () => void, start: () => Promise<void> }} Fixture */
+/** @typedef {{ flags: { denyOverview: boolean, holdLogin: boolean, flakyLoads: boolean, bounce: string, same: string }, log: string[], go: (p: string) => Promise<void>, back: () => Promise<void>, forward: () => Promise<void>, release: (name: string) => void, status: () => string, path: () => string, retry: () => Promise<void>, destroy: () => void, start: () => Promise<void> }} Fixture */
 
 /** @param {import('@playwright/test').Page} page */
 async function open(page, path = './') {
@@ -349,3 +349,40 @@ test('S32-02: a guard redirect is checked as the browser parses it, after mount 
   expect(new URL(page.url()).origin).toBe(origin)
   await expect(page).toHaveURL(/bounce\?bounce=/)
 })
+
+test('N250: a guard returning the path being navigated to no longer skips section middleware', async ({ page, baseURL }) => {
+  await open(page)
+  const result = await page.evaluate(async () => {
+    const fixture = /** @type {any} */ (window).fixture
+    Object.assign(fixture.flags, { same: 'path', vault: 'login' })
+    fixture.ran.length = 0
+    await fixture.go('/vault/7')
+    return { path: fixture.path(), ran: [...fixture.ran] }
+  })
+  expect(result.path).toBe('/login')
+  expect(result.ran).toContain('vault:/vault/7')
+  await expect(page.locator('#app h1')).toHaveText('Login')
+  expect(await stack(page, baseURL)).toEqual({ urls: ['/', '/login'], index: 1 })
+})
+
+// Each case also runs with precommit handlers hidden, so Chromium covers the
+// commit-first path that Firefox and WebKit take (a redirect is a second navigation).
+for (const [suffix, kind, commitFirst] of [['?page=1', 'query', false], ['#top', 'fragment', false], ['?page=1', 'query', true], ['#top', 'fragment', true]]) {
+  const how = commitFirst ? ', committing first' : ''
+  test(`N250: a same-path redirect that adds a ${kind} applies it, loads the page and runs the section once${how}`, async ({ page, baseURL }) => {
+    await open(page)
+    if (commitFirst) await page.evaluate(() => { delete (/** @type {any} */ (window)).NavigationPrecommitController })
+    const ran = await page.evaluate(async (suffix) => {
+      const fixture = /** @type {any} */ (window).fixture
+      fixture.flags.same = suffix
+      fixture.ran.length = 0
+      fixture.log.length = 0
+      await fixture.go('/vault/7')
+      return { ran: [...fixture.ran], log: [...fixture.log] }
+    }, /** @type {string} */ (suffix))
+    await expect(page.locator('#app h1')).toHaveText('Vault item')
+    expect(ran.ran.filter((r) => r.startsWith('vault:'))).toEqual(['vault:/vault/7'])
+    expect(ran.log).toEqual(['/vault/7:ready'])
+    expect(await stack(page, baseURL)).toEqual({ urls: ['/', `/vault/7${suffix}`], index: 1 })
+  })
+}
