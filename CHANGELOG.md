@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-18
+
+Published as `@go4cas/quiver` 3.3.0 and `arrow-use` 0.2.0 (N291). Query and hash state with same-page navigations (TECH-SPEC §13), three arrow-use additions for search as you type and other async work, and a fix for guards that return the path being navigated to (N250). The 3.2.2 patch planned for that fix ships here instead. No export is removed; `@go4cas/quiver` still has 13. The starter depends on `^3.3.0` and `arrow-use` `^0.2.0`; the examples keep their ranges.
+
 ### Added
 
+- Starter (3.3, TECH-SPEC C-90): a Search page, `src/pages/search.js` (menu link "Search"), that filters the team by `?q=`. The box reads its value from `useRoute().query()`, typing writes `?q=` with `go(…, { replace: true })` through `useDebounce`, and the page stays mounted, so the box keeps focus; a reload restores the filter, Back leaves the page instead of undoing keystrokes, and the Search link clears the term. `matchUsers()` in `src/state/userState.js` does the matching. E2E tests in both projects, unit tests for `matchUsers()`, and two screenshot states (`search`, `search-empty`). The Posts and Toasts links move one place down
 - `@go4cas/quiver` (3.3, TECH-SPEC §13, C-80…C-83): `useRoute().query()` returns a new `URLSearchParams` for the current URL's query on every call, and `useRoute().hash()` its fragment with the `#` (or `''`). Both are reactive and update when a navigation commits; `hash()` also follows a fragment link the browser handles itself. No new export
 - `@go4cas/quiver` (3.3, C-83, N282): `go(path, { replace: true })` replaces the current history entry instead of pushing one (`useRouter().go` too; new `GoOptions` type). A `go()` path that starts with `?` or `#` is relative to the current URL, as in an `href`: `go('?page=2')` stays on the page
 
@@ -30,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Starter and `examples/vite` (N252): `vite` `^8.4.4`. The starter's Playwright config passes `--bypass-lock` to its two dev servers, because Vite 8.4's process lock otherwise refuses the second one
 - Docs (N251): core's size is given as measured, about 6.4 KB gzipped without Arrow, instead of "a few hundred lines"; a repo test keeps it under 8 KB
 
-- Claude Code plugin (N241): version 3.2.1 in `plugin.json` and `marketplace.json` (was 3.0.0, although its `/add-*` commands changed in 3.2.0 and 3.2.1), so `/plugin update` picks up the current commands. From now on the plugin's version follows core's (RELEASING.md)
+- Claude Code plugin (N241): version 3.3.0 in `plugin.json` and `marketplace.json`, following core. It went to 3.2.1 after that release (it had stayed at 3.0.0, although its `/add-*` commands changed in 3.2.0 and 3.2.1), so `/plugin update` picks up the current commands; from now on the plugin's version follows core's (RELEASING.md). `/add-page` and `/add-feature` now point to `useRoute().query()`, `useDebounce` and `useAsyncState`
 - Docs (3.3.0 docs audit, N290): the migration guide has a "From 3.2 to 3.3" section (query-only navigations keep the page, a guard returning `to` no longer ends the guards, arrow-use 0.2.0, the jsdom hold for starter copies); troubleshooting explains a page that doesn't follow a query-only change; the state guide treats the query as route state; the AI guide's rules and the `/add-page` and `/add-feature` commands point to `useRoute().query()`, `useDebounce` and `useAsyncState`; the routing guide's search example clears the query without leaving a bare `?`
 - Docs (N242): `docs/api/client.md` explains why the virtual modules are named `quiver:app` and `quiver:routes` rather than `virtual:…`. The name was reviewed after 3.2.1 and kept (D42); nothing changes for apps
 
@@ -377,7 +382,8 @@ First tagged release.
 - `useForm` awaits async `validate()` functions instead of silently passing validation
 - Blocked `localStorage` (embedded iframes, strict privacy modes) no longer crashes the app at startup
 
-[Unreleased]: https://github.com/go4cas/quiver/compare/v3.2.1...HEAD
+[Unreleased]: https://github.com/go4cas/quiver/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/go4cas/quiver/releases/tag/v3.3.0
 [3.2.1]: https://github.com/go4cas/quiver/releases/tag/v3.2.1
 [3.2.0]: https://github.com/go4cas/quiver/releases/tag/v3.2.0
 [3.1.0]: https://github.com/go4cas/quiver/releases/tag/v3.1.0

@@ -53,7 +53,7 @@
     },
     "packages/arrow-use": {
       "name": "arrow-use",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "devDependencies": {
         "@arrow-js/core": "^1.0.6",
       },
@@ -63,7 +63,7 @@
     },
     "packages/quiver": {
       "name": "@go4cas/quiver",
-      "version": "3.2.1",
+      "version": "3.3.0",
       "bin": {
         "quiver": "bin/quiver.js",
       },
@@ -93,8 +93,8 @@
       "name": "quiver-starter",
       "dependencies": {
         "@arrow-js/core": "^1.0.6",
-        "@go4cas/quiver": "^3.2.1",
-        "arrow-use": "^0.1.0",
+        "@go4cas/quiver": "^3.3.0",
+        "arrow-use": "^0.2.0",
       },
       "devDependencies": {
         "@playwright/test": "^1.63.0",
@@ -702,6 +702,8 @@
     "@vue/compiler-sfc/magic-string": ["magic-string@0.30.21", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.5" } }, "sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ=="],
 
     "@vue/compiler-sfc/postcss": ["postcss@8.5.32", "", { "dependencies": { "nanoid": "^3.3.20", "picocolors": "^1.1.1", "source-map-js": "^1.2.2" } }, "sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g=="],
+
+    "quiver-recipes/arrow-use": ["arrow-use@0.1.2", "", { "peerDependencies": { "@arrow-js/core": "^1.0.6" } }, "sha512-tukt3ThRSy+M/sCLrPdiMm4dokcwhhObKX7OzR1/wvTpCohziG/Z6FEKXBoMn5lX99DiUKBVI0i/TdH/is68PA=="],
 
     "rollup/fsevents": ["fsevents@2.3.2", "", { "os": "darwin" }, "sha512-xiqMQR4xAeHTuB9uWm+fFRcIOgKBMiOBP+eXiyT7jsgVCq1bkVygt00oASowB7EdtpOHaaPgKt812P9ab+DDKA=="],
 

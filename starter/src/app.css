@@ -474,6 +474,8 @@
 
   :where(.field) { display: block; }
 
+  :where(.search) { max-width: 28rem; }
+
   :where(.field__label) {
     font-size: 0.875rem;
     line-height: calc(1.25 / 0.875);

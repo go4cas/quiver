@@ -4,7 +4,7 @@ import routes, { notFound } from 'quiver:routes'
 // The manifest the quiver() Vite plugin builds from src/pages/ (vitest.config.js).
 describe('route manifest', () => {
   it('has one pattern per page and leaves not-found.js out', () => {
-    expect(Object.keys(routes)).toEqual(['/', '/login', '/posts', '/toasts', '/users', '/users/:id'])
+    expect(Object.keys(routes)).toEqual(['/', '/login', '/posts', '/search', '/toasts', '/users', '/users/:id'])
   })
 
   it('loads each page module', async () => {
