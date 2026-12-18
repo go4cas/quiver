@@ -16,7 +16,11 @@ describe('W-11: starter dependencies', () => {
     expect(bad).toEqual([])
   })
 
-  it('depends on the core package by its 3.x range, from 3.2 (quiver:app and createApp(app, options), N199)', () => {
-    expect(pkg.dependencies['@go4cas/quiver']).toBe('^3.2.1')
+  it('depends on the core package by its 3.x range, from 3.3 (quiver:app N199; query() and same-page navigations for the search page, C-90)', () => {
+    expect(pkg.dependencies['@go4cas/quiver']).toBe('^3.3.0')
+  })
+
+  it('depends on arrow-use from 0.2 (useDebounce for the search page, C-90)', () => {
+    expect(pkg.dependencies['arrow-use']).toBe('^0.2.0')
   })
 })

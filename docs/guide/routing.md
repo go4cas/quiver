@@ -175,6 +175,8 @@ function Search() {
 }
 ```
 
+The starter's `src/pages/search.js` is a complete version: it filters the team by `?q=`, and also updates the box when the query changes from outside (the Search link in the menu, Back).
+
 Guards receive paths only (`from`, `to`), so they can't see the query a navigation is going to. Decide on the query in the page, which reads it with `query()`.
 
 ## Navigating

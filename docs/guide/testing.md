@@ -20,7 +20,7 @@ import routes, { notFound } from 'quiver:routes'
 
 describe('route manifest', () => {
   it('has one pattern per page', () => {
-    expect(Object.keys(routes)).toEqual(['/', '/login', '/posts', '/toasts', '/users', '/users/:id'])
+    expect(Object.keys(routes)).toEqual(['/', '/login', '/posts', '/search', '/toasts', '/users', '/users/:id'])
   })
 })
 ```

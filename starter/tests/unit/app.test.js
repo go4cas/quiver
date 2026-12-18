@@ -16,6 +16,7 @@ describe('quiver:app', () => {
     expect(app.nav).toEqual([
       { to: '/', label: 'Dashboard' },
       { to: '/users', label: 'Team' },
+      { to: '/search', label: 'Search' },
       { to: '/posts', label: 'Posts' },
       { to: '/toasts', label: 'Toasts' },
     ])
@@ -26,7 +27,7 @@ describe('quiver:app', () => {
   })
 
   it('has the same routes as quiver:routes and no middleware', () => {
-    expect(Object.keys(app.routes)).toEqual(['/', '/login', '/posts', '/toasts', '/users', '/users/:id'])
+    expect(Object.keys(app.routes)).toEqual(['/', '/login', '/posts', '/search', '/toasts', '/users', '/users/:id'])
     expect(app.middleware).toEqual({ global: [], sections: {} })
   })
 })

@@ -3,7 +3,7 @@ import { useFetch } from 'arrow-use'
 
 export const meta = {
   layout: 'menu',
-  nav: { label: 'Posts', order: 3 },
+  nav: { label: 'Posts', order: 4 },
   title: 'Posts',
 }
 

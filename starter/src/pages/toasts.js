@@ -3,7 +3,7 @@ import { useToast, toastState } from '../components/Toasts.js'
 
 export const meta = {
   layout: 'menu',
-  nav: { label: 'Toasts', order: 4 },
+  nav: { label: 'Toasts', order: 5 },
   title: 'Toasts',
 }
 

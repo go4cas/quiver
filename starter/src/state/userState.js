@@ -24,3 +24,16 @@ export const userState = reactive({
     this.users = this.users.filter((u) => u.id !== id)
   },
 })
+
+/**
+ * The members whose name, role or team contains `term`, ignoring case and
+ * surrounding spaces; every member for an empty term.
+ * @param {User[]} users
+ * @param {string} term
+ * @returns {User[]}
+ */
+export function matchUsers(users, term) {
+  const needle = term.trim().toLowerCase()
+  if (!needle) return users
+  return users.filter((u) => [u.name, u.role, u.team].some((field) => field.toLowerCase().includes(needle)))
+}

@@ -79,6 +79,21 @@ export const STATES = [
     },
   },
   {
+    name: 'search',
+    path: '/search?q=support',
+    mobile: true,
+    ready: async (page) => {
+      await heading(page, 'Search')
+      await page.getByText('2 of 3 members match “support”.').waitFor()
+    },
+  },
+  {
+    name: 'search-empty',
+    path: '/search?q=zebra',
+    mobile: false,
+    ready: (page) => page.getByText('No matches').waitFor(),
+  },
+  {
     name: 'toasts',
     path: '/toasts',
     mobile: true,
