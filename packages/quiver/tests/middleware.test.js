@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { initRouter, go, beforeEach as guard, afterEach as after, onError } from '../src/router.js'
 import { destroy } from '../src/app.js'
 import { useRoute } from '../src/route.js'
+import { routerState } from '../src/state.js'
 import { sectionCovers, compareSections, validateMiddleware } from '../src/match.js'
 import { installNavigation, setLocation } from './helpers/navigation.js'
 
@@ -269,5 +270,111 @@ describe('C-72: destroy() clears middleware', () => {
     await go('/admin')
     await nav.idle()
     expect(mw).not.toHaveBeenCalled()
+  })
+})
+
+describe('N250: a redirect to the path being navigated to does not end the chain', () => {
+  /**
+   * @param {import('../src/types.js').MiddlewareManifest} middleware
+   * @param {{ at?: string, precommit?: boolean }} [options]
+   */
+  async function boot(middleware, { at = '/', precommit = false } = {}) {
+    const nav = installNavigation({ precommit })
+    setLocation(at)
+    await initRouter({ routes, notFound: ok, middleware })
+    return nav
+  }
+  const here = () => window.location.pathname + window.location.search + window.location.hash
+
+  it('on the initial load, a guard returning the exact path lets the section middleware run', async () => {
+    const auth = vi.fn(() => '/login')
+    await boot({ global: [({ to }) => to], sections: { '/admin': [auth] } }, { at: '/admin' })
+    expect(auth).toHaveBeenCalledTimes(1)
+    expect(here()).toBe('/login')
+    expect(useRoute().path()).toBe('/login')
+  })
+
+  for (const precommit of [false, true]) {
+    const mode = precommit ? 'before commit' : 'after commit'
+    it(`in-app (${mode}), beforeEach returning \`to\` no longer skips a section's auth middleware`, async () => {
+      guard(({ to }) => to)
+      const auth = vi.fn(({ to }) => (to.startsWith('/admin') ? '/login' : undefined))
+      const nav = await boot({ sections: { '/admin': [auth] } }, { precommit })
+      await go('/admin')
+      await nav.idle()
+      expect(auth).toHaveBeenCalledTimes(1)
+      expect(here()).toBe('/login')
+      expect(useRoute().path()).toBe('/login')
+    })
+
+    it(`in-app (${mode}), a same-path redirect with a query applies it and the later guards run once`, async () => {
+      const section = vi.fn()
+      const a = vi.fn()
+      after(a)
+      const nav = await boot({
+        global: [({ to }) => (to === '/admin' ? '/admin?page=1' : undefined)],
+        sections: { '/admin': [section] },
+      }, { precommit })
+      await go('/admin')
+      await nav.idle()
+      expect(here()).toBe('/admin?page=1')
+      expect(section).toHaveBeenCalledTimes(1)
+      expect(useRoute().status()).toBe('ready')
+      expect(a).toHaveBeenCalledTimes(1)
+      expect(a).toHaveBeenCalledWith({ from: '/', to: '/admin', status: 'ready' })
+      expect(nav.stack().urls).toEqual(['/', '/admin?page=1'])
+    })
+
+    it(`in-app (${mode}), a same-path redirect that adds only a fragment still loads the page`, async () => {
+      const section = vi.fn()
+      const nav = await boot({
+        global: [({ to }) => (to === '/admin' ? '/admin#top' : undefined)],
+        sections: { '/admin': [section] },
+      }, { precommit })
+      await go('/admin')
+      await nav.idle()
+      expect(here()).toBe('/admin#top')
+      expect(section).toHaveBeenCalledTimes(1)
+      expect(useRoute().path()).toBe('/admin')
+      expect(useRoute().status()).toBe('ready')
+    })
+  }
+
+  it('on the initial load, a same-path redirect with a query rewrites the URL and the later guards run once', async () => {
+    const section = vi.fn()
+    const nav = await boot({ global: [() => '/admin?page=1'], sections: { '/admin': [section] } }, { at: '/admin' })
+    expect(here()).toBe('/admin?page=1')
+    expect(section).toHaveBeenCalledTimes(1)
+    expect(useRoute().status()).toBe('ready')
+    expect(nav.stack().urls).toEqual(['/admin?page=1'])
+  })
+
+  it('a bare same-path redirect keeps the query and fragment being navigated to', async () => {
+    const section = vi.fn()
+    await boot({ global: [({ to }) => to], sections: { '/admin': [section] } }, { at: '/admin?tab=2#x' })
+    expect(here()).toBe('/admin?tab=2#x')
+    expect(section).toHaveBeenCalledTimes(1)
+  })
+
+  it('Back to a guarded page runs the section middleware after a pass-through guard', async () => {
+    let locked = false
+    guard(({ to }) => to)
+    const auth = vi.fn(({ to }) => (locked && to.startsWith('/admin') ? '/login' : undefined))
+    const nav = await boot({ sections: { '/admin': [auth] } })
+    await go('/admin')
+    await go('/')
+    await nav.idle()
+    locked = true
+    nav.back()
+    await nav.idle()
+    expect(here()).toBe('/login')
+    expect(useRoute().path()).toBe('/login')
+  })
+
+  it('a guard that changes the query on every run still hits the redirect cap', async () => {
+    let n = 0
+    await boot({ global: [() => `/admin?n=${n++}`] }, { at: '/admin' })
+    expect(useRoute().status()).toBe('error')
+    expect(String(routerState.error?.())).toMatch(/Too many redirects/)
   })
 })

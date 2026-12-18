@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Guards and middleware (N250): a guard that returns the path being navigated to no longer ends the guard chain. Before, the guards after it were skipped, so a global guard or `beforeEach` returning `to` let a navigation past a section's `_middleware.js` (an auth check included), and a same-path redirect that added a query (`/posts?page=1` while going to `/posts`) was let through with the query dropped. Now the later guards run; a return that adds or changes a query or fragment navigates to that URL (one redirect hop) and runs the guards again there. A bare path keeps the URL's own query and fragment, so a guard that sends everyone to `/login` still reaches `/login`, query included
+
 ### Changed
+
+- Starter and `examples/vite` (N252): `vite` `^8.4.4`. The starter's Playwright config passes `--bypass-lock` to its two dev servers, because Vite 8.4's process lock otherwise refuses the second one
+- Docs (N251): core's size is given as measured, about 6.4 KB gzipped without Arrow, instead of "a few hundred lines"; a repo test keeps it under 8 KB
 
 - Claude Code plugin (N241): version 3.2.1 in `plugin.json` and `marketplace.json` (was 3.0.0, although its `/add-*` commands changed in 3.2.0 and 3.2.1), so `/plugin update` picks up the current commands. From now on the plugin's version follows core's (RELEASING.md)
 - Docs (N242): `docs/api/client.md` explains why the virtual modules are named `quiver:app` and `quiver:routes` rather than `virtual:…`. The name was reviewed after 3.2.1 and kept (D42); nothing changes for apps
