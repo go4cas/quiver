@@ -1,0 +1,159 @@
+/*
+  timeline.css: a timeline component for Basecoat. Plain CSS, no JavaScript.
+  Load after the Basecoat stylesheet (and status.css, if you colour items by status).
+
+    <ol class="timeline">
+      <li>                                   dot marker
+        <div><h3>Payment received</h3><time datetime="…">09:15</time><p>Optional detail.</p></div>
+      </li>
+      <li data-status="active"><svg…/>       icon marker, coloured by the status standard
+        <div>…</div>
+      </li>
+    </ol>
+
+  Variants:
+    (none)                        vertical, markers and line on the inline-start side
+    data-variant="card"           each entry in a bordered card
+    data-variant="alternate"      entries alternate either side of a centre line (from 48rem; stacks below)
+    data-orientation="horizontal" left to right, scrolls sideways when it runs out of room
+                                  (add tabindex="0" and an aria-label so keyboard users can scroll it)
+
+  Item colour: data-status uses status.css (marker in the status text colour, icon on its tint,
+  outlined in dark mode, like a regular status badge). Without it, markers use --primary.
+  Not Started items get a hollow marker.
+*/
+
+@layer components {
+  .timeline {
+    --timeline-marker: 1.25rem;
+    --timeline-gap: 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+  .timeline > li {
+    --timeline-fg: var(--status-fg, var(--primary));
+    --timeline-tint: color-mix(in oklab, var(--status, var(--primary)) 14%, transparent);
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--timeline-marker) minmax(0, 1fr);
+    column-gap: 0.75rem;
+    padding-block-end: var(--timeline-gap);
+  }
+  .timeline > li:last-child { padding-block-end: 0; }
+
+  /* Marker: a dot, or the item's icon */
+  .timeline > li::before {
+    content: '';
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    margin-block-start: calc((var(--timeline-marker) - 0.625rem) / 2);
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background-color: var(--timeline-fg);
+  }
+  .timeline > li:has(> svg)::before { display: none; }
+  .timeline > li[data-status='not-started']::before {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--timeline-fg);
+  }
+  .timeline > li > svg {
+    grid-column: 1;
+    grid-row: 1;
+    width: var(--timeline-marker);
+    height: var(--timeline-marker);
+    padding: 0.1875rem;
+    border-radius: 50%;
+    color: var(--timeline-fg);
+    background-color: var(--timeline-tint);
+  }
+  .timeline > li > svg:is(html.dark *) {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--timeline-fg);
+  }
+
+  /* Connecting line */
+  .timeline > li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(var(--timeline-marker) / 2 - 0.5px);
+    inset-block: calc(var(--timeline-marker) + 0.25rem) 0.25rem;
+    width: 1px;
+    background-color: var(--border);
+  }
+
+  /* Content */
+  .timeline > li > div {
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+  .timeline > li > div > h3 {
+    font-size: 0.875rem;
+    line-height: var(--timeline-marker);
+    font-weight: 500;
+  }
+  .timeline > li > div > time {
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .timeline > li > div > p {
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+    text-wrap: pretty;
+  }
+
+  /* Card */
+  .timeline[data-variant='card'] > li > div {
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--card);
+    color: var(--card-foreground);
+  }
+  .timeline[data-variant='card'] > li > svg { margin-block-start: 0.75rem; }
+  .timeline[data-variant='card'] > li::before { margin-block-start: calc(0.75rem + (var(--timeline-marker) - 0.625rem) / 2); }
+  .timeline[data-variant='card'] > li:not(:last-child)::after { inset-block-start: calc(var(--timeline-marker) + 1rem); }
+
+  /* Alternate: centre line, entries take turns either side */
+  @media (width >= 48rem) {
+    .timeline[data-variant='alternate'] > li {
+      grid-template-columns: minmax(0, 1fr) var(--timeline-marker) minmax(0, 1fr);
+    }
+    .timeline[data-variant='alternate'] > li::before,
+    .timeline[data-variant='alternate'] > li > svg { grid-column: 2; }
+    .timeline[data-variant='alternate'] > li:nth-child(odd) > div { grid-column: 1; text-align: end; }
+    .timeline[data-variant='alternate'] > li:nth-child(even) > div { grid-column: 3; }
+    .timeline[data-variant='alternate'] > li:not(:last-child)::after {
+      inset-inline-start: calc(50% - 0.5px);
+    }
+  }
+
+  /* Horizontal */
+  .timeline[data-orientation='horizontal'] {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(9rem, 1fr);
+    overflow-x: auto;
+    padding-block-end: 0.25rem;
+  }
+  .timeline[data-orientation='horizontal'] > li {
+    grid-template-columns: var(--timeline-marker) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    row-gap: 0.5rem;
+    padding-block-end: 0;
+    padding-inline-end: var(--timeline-gap);
+  }
+  .timeline[data-orientation='horizontal'] > li > div { grid-column: 1 / -1; grid-row: 2; }
+  .timeline[data-orientation='horizontal'] > li:not(:last-child)::after {
+    inset-block: calc(var(--timeline-marker) / 2 - 0.5px) auto;
+    inset-inline: calc(var(--timeline-marker) + 0.25rem) 0.25rem;
+    width: auto;
+    height: 1px;
+  }
+}

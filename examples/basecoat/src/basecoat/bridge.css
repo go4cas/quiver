@@ -1,0 +1,49 @@
+/* Basecoat on Quiver's theme. Basecoat's colour tokens are unlayered :root and
+   .dark blocks, so this file is unlayered too and loads after Basecoat: same
+   specificity, later wins, in both modes. Every Basecoat colour then follows
+   data-theme and data-mode through the --q-* tokens. index.js keeps <html>'s
+   .dark class (Basecoat's dark switch) in step with data-mode. */
+:root {
+  --background: var(--q-color-surface);
+  --foreground: var(--q-color-fg);
+  --card: var(--q-color-surface-raised);
+  --card-foreground: var(--q-color-fg);
+  /* Opaque: Glass surfaces are see-through, which dialogs, menus and toasts can't be. */
+  --popover: rgb(from var(--q-color-surface-raised) r g b / 1);
+  --popover-foreground: var(--q-color-fg);
+  --primary: var(--q-color-brand);
+  --primary-foreground: var(--q-color-on-brand);
+  --secondary: var(--q-color-surface-inset);
+  --secondary-foreground: var(--q-color-fg);
+  --muted: var(--q-color-surface-inset);
+  --muted-foreground: var(--q-color-fg-soft);
+  --accent: var(--q-color-surface-inset);
+  --accent-foreground: var(--q-color-fg);
+  --destructive: var(--q-color-error);
+  --border: var(--q-color-line);
+  --input: var(--q-color-line);
+  --ring: var(--q-color-brand);
+  --chart-1: var(--q-color-brand);
+  --chart-2: var(--q-color-info);
+  --chart-3: var(--q-color-success);
+  --chart-4: var(--q-color-warning);
+  --chart-5: var(--q-color-error);
+  --sidebar: var(--q-color-surface-raised);
+  --sidebar-foreground: var(--q-color-fg);
+  --sidebar-primary: var(--q-color-brand);
+  --sidebar-primary-foreground: var(--q-color-on-brand);
+  --sidebar-accent: var(--q-color-surface-inset);
+  --sidebar-accent-foreground: var(--q-color-fg);
+  --sidebar-border: var(--q-color-line);
+  --sidebar-ring: var(--q-color-brand);
+  --radius: var(--q-radius-control);
+  --font-sans: var(--q-font-body);
+  --font-mono: var(--q-font-mono);
+}
+
+/* Basecoat's destructive button puts red text on a red tint. Mixing in some of the
+   text colour keeps it at 4.5:1 in every theme, hover included. */
+.btn[data-variant="destructive"] { color: color-mix(in oklab, var(--destructive) 80%, var(--foreground)); }
+
+/* Basecoat's cards clip their content, which would cut off an open select or menu. */
+.card:has([data-popover]) { overflow: visible; }

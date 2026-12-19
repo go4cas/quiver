@@ -20,7 +20,7 @@ import { join } from 'node:path'
 const ROOT = join(import.meta.dirname, '..')
 const APPS = process.argv.slice(2).length
   ? process.argv.slice(2)
-  : ['examples/vite', 'examples/bun', 'examples/no-build', 'tests/packed/bun-app', 'starter']
+  : ['examples/vite', 'examples/bun', 'examples/no-build', 'examples/basecoat', 'tests/packed/bun-app', 'starter']
 const SKIP = new Set(['node_modules', 'dist', 'test-results', 'playwright-report'])
 
 const require = createRequire(join(ROOT, 'package.json'))

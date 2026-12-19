@@ -73,7 +73,7 @@ packages/arrow-use/  arrow-use: the composables, with a vanilla Arrow example
 recipes/             the copy-in recipes and their registry (shipped inside @go4cas/quiver)
 plugins/quiver/      the Claude Code plugin with the /add-* commands
 starter/             the starter app (the degit target)
-examples/            vite, bun, no-build: one small app per build mode
+examples/            vite, bun, no-build: one small app per build mode; basecoat: a component library on the theme
 docs/                this documentation site (VitePress)
 tests/repo/          repo-wide checks; tests/pack/ checks the npm tarballs
 ```
