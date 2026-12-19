@@ -1,0 +1,14 @@
+/* One layer order for both: Quiver between Basecoat's reset and its components.
+   Basecoat brings the reset, so the theme recipe's base.css isn't here. */
+@layer properties, theme, base, quiver, components, utilities;
+
+@import "basecoat.css";
+@import "./styles/tokens.css";
+@import "./basecoat/bridge.css";
+
+@import "./basecoat/status.css";
+@import "./basecoat/timeline.css";
+@import "./basecoat/stepper.css";
+
+@import "./components/ThemeSwitcher.css";
+@import "./app.css";

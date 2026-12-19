@@ -16,10 +16,11 @@ bun run dev
 | [`examples/vite`](https://github.com/go4cas/quiver/tree/main/examples/vite) | Vite | the `quiver()` Vite plugin, dev server and production build | 5180, 5190 under `/sub/app/` |
 | [`examples/bun`](https://github.com/go4cas/quiver/tree/main/examples/bun) | `Bun.build` | the Bun plugin with page splitting | 5181, 5191 |
 | [`examples/no-build`](https://github.com/go4cas/quiver/tree/main/examples/no-build) | none | an import map and `src/app.gen.js`, written by `quiver app` | 5182, 5192 |
+| [`examples/basecoat`](https://github.com/go4cas/quiver/tree/main/examples/basecoat) | Vite | [Basecoat UI](https://basecoatui.com) as the component library, following Quiver's five themes | 5187, 5197 |
 | [`packages/arrow-use/example`](https://github.com/go4cas/quiver/tree/main/packages/arrow-use/example) | none | all four `arrow-use` composables in a vanilla Arrow app, no Quiver | 5183 |
 | [`starter`](https://github.com/go4cas/quiver/tree/main/starter) | Vite | the full app: recipes, five themes, guards, forms, toasts, unit/e2e/screenshot tests | 5173, 5174 |
 
-The three `examples/` apps are the same app (three routes, one layout, a not-found page), so they differ only in how the app module is made and how the app is served. The Vite and no-build apps use `quiver:app` and `createApp(app, options)`; the Bun app keeps the [manual setup](/guide/manual-setup) with `quiver:routes`. Each runs its suite twice: at `/`, and under the base path `/sub/app/`.
+The Vite, Bun and no-build examples are the same app (three routes, one layout, a not-found page), so they differ only in how the app module is made and how the app is served. The Vite and no-build apps use `quiver:app` and `createApp(app, options)`; the Bun app keeps the [manual setup](/guide/manual-setup) with `quiver:routes`. Each runs its suite twice: at `/`, and under the base path `/sub/app/`.
 
 ## Vite
 
@@ -55,6 +56,17 @@ bun run test:e2e
 ```
 
 Its README shows the CDN import map to use instead of `node_modules`.
+
+## Basecoat
+
+[`examples/basecoat`](https://github.com/go4cas/quiver/tree/main/examples/basecoat): [Basecoat UI](https://basecoatui.com), a component library of plain HTML classes, in a Quiver app built with Vite. `src/basecoat/bridge.css` sets Basecoat's variables from the `--q-*` tokens, so its buttons, cards, tabs, selects, dialogs and toasts follow all five themes in light and dark. A second page adds components of its own: status badges, a timeline and a stepper.
+
+```bash
+bunx degit go4cas/quiver/examples/basecoat my-app
+cd my-app && bun install && bun run dev
+```
+
+Basecoat adds about 60 KB gzipped (CSS and JavaScript), which is why it's an example and not part of the starter. The README lists what to watch for, such as the attributes Basecoat's JavaScript owns.
 
 ## arrow-use
 

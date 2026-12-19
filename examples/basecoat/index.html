@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quiver · Basecoat example</title>
+    <script>
+      // The stored theme and mode before first paint, so there is no flash.
+      // ThemeSwitcher.js takes over from here; .dark is Basecoat's dark switch.
+      var t = 'default'
+      var m = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      try {
+        t = localStorage.getItem('ui-theme') || t
+        m = localStorage.getItem('ui-mode') || m
+      } catch (e) { /* storage blocked: defaults apply */ }
+      document.documentElement.dataset.theme = t
+      document.documentElement.dataset.mode = m
+      document.documentElement.classList.toggle('dark', m === 'dark')
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <!-- Outside #app, so toasts survive a navigation. -->
+    <ol id="toaster" class="toaster" role="list" aria-label="Notifications"></ol>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

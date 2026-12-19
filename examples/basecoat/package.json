@@ -1,0 +1,27 @@
+{
+  "name": "quiver-example-basecoat",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "bun": ">=1.4.4",
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p jsconfig.json",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@arrow-js/core": "^1.0.6",
+    "@go4cas/quiver": "^3.2.1",
+    "arrow-use": "^0.2.0",
+    "basecoat-css": "1.4.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

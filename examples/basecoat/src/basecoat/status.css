@@ -1,0 +1,142 @@
+/*
+  status.css: status categories for Basecoat. Plain CSS.
+
+  Load after the Basecoat stylesheet. Mark anything with one of:
+    data-status="success | error | warning | active | waiting | disabled | not-started"
+
+    <span class="badge" data-status="active">En route</span>                     regular, with dot
+    <span class="badge" data-status="success"><svg…/>Delivered</span>             regular, with icon
+    <span class="badge" data-status="error" data-variant="solid">Failed</span>   solid
+    <div class="progress" data-status="warning"><span style="width:70%"></span></div>
+    <div class="status-bar"><span data-status="success" style="flex-grow:4"></span>…</div>
+
+  THE STANDARD. Every category has three colours and follows the same rules:
+
+    --status     base colour. Progress bar, status bar segment and solid badge background.
+                 One value per category, the same in light and dark mode.
+    --status-on  text on the base colour: white, or near-black when the base is a light colour
+                 (Warning's amber and Not Started's light grey are light by definition).
+    --status-fg  text on a regular badge: a darker shade of the category in light mode,
+                 a lighter shade in dark mode.
+
+    Solid badge     background --status, text --status-on. Same in both modes.
+    Regular, light  background: --status at 14% over the page; text --status-fg.
+    Regular, dark   no fill, 1px outline and text in --status-fg.
+                    (A see-through fill over a dark page muddies colours; amber turns brown.)
+    Dots and icons  always the text colour.
+    Not Started     regular badge has a dashed outline and no fill, in both modes.
+
+  Colour is never the only cue: badges keep their label, Active pulses, Not Started is dashed.
+  Light/dark follows Basecoat's .dark class on <html>, not color-scheme.
+  Tokens are plain custom properties, so your own UI can use them:
+    border-inline-start: 3px solid var(--status);
+*/
+
+@layer components {
+  :root {
+    /*                  base (--status)                     text on base        regular text (light)                */
+    --status-success:     oklch(52.7% 0.154 150.069);  /* green-700 */  --status-success-fg:     oklch(44.8% 0.119 151.328); /* green-800 */
+    --status-error:       oklch(57.7% 0.245 27.325);   /* red-600   */  --status-error-fg:       oklch(50.5% 0.213 27.518);  /* red-700   */
+    --status-warning:     oklch(82.8% 0.189 84.429);   /* amber-400 */  --status-warning-fg:     oklch(54% 0.16 48.998);     /* amber-700, a touch darker for Mono */
+    --status-active:      oklch(54.6% 0.245 262.881);  /* blue-600  */  --status-active-fg:      oklch(48.8% 0.243 264.376); /* blue-700  */
+    --status-waiting:     oklch(52% 0.105 223.128);    /* cyan-700  */  --status-waiting-fg:     oklch(45% 0.085 224.283);   /* cyan-800  */
+    --status-disabled:    oklch(44.2% 0.017 285.786);  /* zinc-600  */  --status-disabled-fg:    oklch(37% 0.013 285.805);   /* zinc-700  */
+    --status-not-started: oklch(87.1% 0.006 286.286);  /* zinc-300  */  --status-not-started-fg: oklch(44.2% 0.017 285.786); /* zinc-600  */
+
+    --status-on-dark-base: oklch(98.5% 0 0);
+    --status-on-light-base: oklch(21% 0.006 285.885);
+  }
+  html.dark {
+    /* regular text (dark): the 300 shade of each category, except Error (red-300 reads pink) */
+    --status-success-fg:     oklch(87.1% 0.15 154.449);
+    --status-error-fg:       oklch(70% 0.2 30);
+    --status-warning-fg:     oklch(87.9% 0.169 91.605);
+    --status-active-fg:      oklch(80.9% 0.105 251.813);
+    --status-waiting-fg:     oklch(86.5% 0.127 207.078);
+    --status-disabled-fg:    oklch(87.1% 0.006 286.286);
+    --status-not-started-fg: oklch(70.5% 0.015 286.067);
+  }
+
+  [data-status]               { --status: var(--muted-foreground); --status-fg: var(--muted-foreground); --status-on: var(--status-on-dark-base); }
+  [data-status='success']     { --status: var(--status-success);     --status-fg: var(--status-success-fg); }
+  [data-status='error']       { --status: var(--status-error);       --status-fg: var(--status-error-fg); }
+  [data-status='warning']     { --status: var(--status-warning);     --status-fg: var(--status-warning-fg);     --status-on: var(--status-on-light-base); }
+  [data-status='active']      { --status: var(--status-active);      --status-fg: var(--status-active-fg); }
+  [data-status='waiting']     { --status: var(--status-waiting);     --status-fg: var(--status-waiting-fg); }
+  [data-status='disabled']    { --status: var(--status-disabled);    --status-fg: var(--status-disabled-fg); }
+  [data-status='not-started'] { --status: var(--status-not-started); --status-fg: var(--status-not-started-fg); --status-on: var(--status-on-light-base); }
+
+  /* Regular badge */
+  .badge[data-status] {
+    color: var(--status-fg);
+    background-color: color-mix(in oklab, var(--status) 14%, transparent);
+    border-color: transparent;
+    font-size: 0.6875rem; /* Mira badges are 10px medium; too thin for coloured text */
+    font-weight: 600;
+  }
+  .badge[data-status]:not([data-variant='solid']):is(html.dark *) {
+    background-color: transparent;
+    border-color: var(--status-fg);
+  }
+  .badge[data-status='not-started'] {
+    background-color: transparent;
+    border-color: var(--status-fg);
+    border-style: dashed;
+  }
+
+  /* Solid badge */
+  .badge[data-status][data-variant='solid'] {
+    color: var(--status-on);
+    background-color: var(--status);
+    border-color: transparent;
+    border-style: solid;
+  }
+
+  /* Icons: a bit larger than Basecoat's 10px badge icons (Basecoat uses !important) */
+  .badge[data-status] > svg {
+    width: 0.875rem !important;
+    height: 0.875rem !important;
+  }
+  .badge[data-status]:has(> svg) { padding-inline-start: 0.25rem; }
+
+  /* Dot when the badge has no icon: text colour, hollow for Not Started, pulsing for Active */
+  .badge[data-status]:not(:has(> svg))::before {
+    content: '';
+    flex: none;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 50%;
+    background-color: currentColor;
+  }
+  .badge[data-status='not-started']:not([data-variant='solid']):not(:has(> svg))::before {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .badge[data-status='active']:not(:has(> svg))::before { animation: status-pulse 1.6s ease-out infinite; }
+  }
+
+  /* Badges as filter chips: <button class="badge" data-status="…" aria-pressed="false"> */
+  button.badge { cursor: pointer; }
+  .badge[aria-pressed='true'] { box-shadow: 0 0 0 1.5px var(--status-fg, var(--foreground)); }
+
+  /* Progress bar and distribution bar: the base colour */
+  .progress[data-status] > span { background-color: var(--status); }
+  .status-bar {
+    display: flex;
+    gap: 2px;
+    height: 0.5rem;
+  }
+  .status-bar > [data-status] {
+    min-width: 4px;
+    background-color: var(--status);
+    transition: flex-grow 0.3s ease;
+  }
+  .status-bar > :first-child { border-start-start-radius: 9999px; border-end-start-radius: 9999px; }
+  .status-bar > :last-child { border-start-end-radius: 9999px; border-end-end-radius: 9999px; }
+}
+
+@keyframes status-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 70%, transparent); }
+  100% { box-shadow: 0 0 0 5px transparent; }
+}

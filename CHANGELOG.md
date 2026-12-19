@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `examples/basecoat`: Basecoat UI as the component library of a Quiver app, with its variables set from the `--q-*` tokens so it follows all five themes in light and dark, plus three add-on components (status badges, a timeline, a stepper). Runs in `test:e2e` (ports 5187 and 5197) and `pack:try`. No package changes
+
 ## [3.3.0] - 2026-12-18
 
 Published as `@go4cas/quiver` 3.3.0 and `arrow-use` 0.2.0 (N291). Query and hash state with same-page navigations (TECH-SPEC §13), three arrow-use additions for search as you type and other async work, and a fix for guards that return the path being navigated to (N250). The 3.2.2 patch planned for that fix ships here instead. No export is removed; `@go4cas/quiver` still has 13. The starter depends on `^3.3.0` and `arrow-use` `^0.2.0`; the examples keep their ranges.
