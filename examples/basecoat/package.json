@@ -17,7 +17,7 @@
     "@arrow-js/core": "^1.0.6",
     "@go4cas/quiver": "^3.2.1",
     "arrow-use": "^0.2.0",
-    "basecoat-css": "1.4.8"
+    "basecoat-css": "1.4.9"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
