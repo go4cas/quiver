@@ -42,8 +42,12 @@
 }
 
 /* Basecoat's destructive button puts red text on a red tint. Mixing in some of the
-   text colour keeps it at 4.5:1 in every theme, hover included. */
-.btn[data-variant="destructive"] { color: color-mix(in oklab, var(--destructive) 80%, var(--foreground)); }
+   text colour keeps it at 4.5:1 in every theme, hover included. Failed trace steps match. */
+.btn[data-variant="destructive"],
+.trace-line[data-tone="error"] { color: color-mix(in oklab, var(--destructive) 80%, var(--foreground)); }
 
 /* Basecoat's cards clip their content, which would cut off an open select or menu. */
 .card:has([data-popover]) { overflow: visible; }
+
+/* Basecoat fades link tabs to 60%, just under 4.5:1 in Retro. 75% passes in every theme. */
+nav.tabs > a:not([aria-current="page"], :hover) { color: color-mix(in oklab, var(--foreground) 75%, transparent); }

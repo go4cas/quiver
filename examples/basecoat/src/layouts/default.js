@@ -10,8 +10,9 @@ export default function DefaultLayout(content) {
     html`<a href="${url(path)}" aria-current="${() => (route.path() === path ? 'page' : false)}">${label}</a>`
   return html`
     <header class="site-header">
-      <nav class="site-nav" aria-label="Main">
+      <nav class="tabs" aria-label="Main">
         ${link('/', 'Components')}
+        ${link('/ai', 'AI')}
         ${link('/add-ons', 'Add-ons')}
       </nav>
       ${ThemeSelector()}
