@@ -20,6 +20,8 @@ bun run test:e2e                     # dev server at /, production build under /
 | `src/basecoat/index.js` | Loads Basecoat's JavaScript, keeps its `.dark` class in step with `data-mode`, and exports `toast()` |
 | `src/styles/tokens.css`, `src/components/ThemeSwitcher.*` | Quiver's theme and theme-switcher recipes, unchanged |
 
+The AI page is a chat built from Basecoat's own message, bubble, trace, item and input-group components, with Arrow state holding the conversation. Its replies are scripted; replace `ask()` in `src/pages/ai.js` with a call to your own server. The markup is adapted from Basecoat's [AI guides](https://basecoatui.com/ai-elements/chat/), which are based on [shadcn/ui](https://ui.shadcn.com) (MIT, © 2023 shadcn).
+
 Three add-ons show how to extend Basecoat from your own app, on the Add-ons page:
 
 - `status.css`: seven status categories (`data-status="success"`, `error`, `warning`, `active`, `waiting`, `disabled`, `not-started`) for badges, progress bars and timelines

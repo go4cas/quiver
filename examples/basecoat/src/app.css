@@ -11,14 +11,27 @@
     border-bottom: 1px solid var(--q-color-line);
     background-color: var(--q-color-surface-raised);
   }
-  :where(.site-nav) { display: flex; gap: 1rem; margin-inline-end: auto; }
-  :where(.site-nav a) {
-    font-size: 0.875rem;
-    color: var(--q-color-fg-soft);
-    &[aria-current="page"] { font-weight: 600; color: var(--q-color-fg); }
-  }
+  :where(.site-header nav) { margin-inline-end: auto; }
   :where(.page) { display: grid; gap: 1.5rem; max-width: 48rem; margin-inline: auto; padding: 2rem 1.5rem; }
   :where(.page h1) { font-size: 1.5rem; font-weight: 700; }
   :where(.stack) { display: grid; gap: 0.75rem; }
   :where(.row) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+  /* AI page */
+  :where(.chat-log) {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    height: 24rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :where(.chat-reply) { gap: 0.75rem; }
+  :where(.chat-send) { margin-inline-start: auto; }
+  :where(.visually-hidden) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.spin) { animation: spin 1s linear infinite; }
+  }
 }
+
+@keyframes spin { to { rotate: 360deg; } }

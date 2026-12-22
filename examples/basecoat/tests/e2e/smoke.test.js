@@ -85,6 +85,30 @@ test('the stepper steps, finishes with a toast and starts again', async ({ page 
   await expect(step).toContainText('Sender')
 })
 
+test('the AI page answers, asks for approval and shows typed text as text', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('link', { name: 'AI' }).click()
+  await expect(page.getByRole('link', { name: 'AI' })).toHaveAttribute('aria-current', 'page')
+  const log = page.getByRole('log', { name: 'Conversation' })
+
+  await log.getByRole('button', { name: 'Approve' }).click()
+  await expect(log).toContainText('Approved: DL-2043 is rebooked')
+  await expect(log.getByRole('button', { name: 'Approve' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'What is at risk today?' }).click()
+  await expect(log).toContainText('Thinking')
+  await expect(log).toContainText('DL-2052 is at risk at 55%.')
+  await expect(log).toHaveAttribute('aria-busy', 'false')
+
+  const field = page.getByRole('textbox', { name: 'Message' })
+  await field.fill('<b>hello</b>')
+  await field.press('Enter')
+  await expect(field).toHaveValue('')
+  await expect(log).toContainText('<b>hello</b>')
+  await expect(log).toContainText('I only know the suggested questions.')
+  await expect(log).toContainText('Approved: DL-2043 is rebooked')
+})
+
 test('a deep link renders, and an unknown path renders not-found', async ({ page }) => {
   await page.goto('add-ons')
   await expect(page.getByRole('heading', { level: 1, name: 'Add-ons' })).toBeVisible()

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `examples/basecoat`: Basecoat UI as the component library of a Quiver app, with its variables set from the `--q-*` tokens so it follows all five themes in light and dark, plus three add-on components (status badges, a timeline, a stepper). Runs in `test:e2e` (ports 5187 and 5197) and `pack:try`. No package changes
+- `examples/basecoat`: Basecoat UI as the component library of a Quiver app, with its variables set from the `--q-*` tokens so it follows all five themes in light and dark, plus an AI chat page on Arrow state and three add-on components (status badges, a timeline, a stepper). Runs in `test:e2e` (ports 5187 and 5197) and `pack:try`. No package changes
 
 ## [3.3.0] - 2026-12-18
 

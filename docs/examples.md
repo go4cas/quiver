@@ -59,7 +59,7 @@ Its README shows the CDN import map to use instead of `node_modules`.
 
 ## Basecoat
 
-[`examples/basecoat`](https://github.com/go4cas/quiver/tree/main/examples/basecoat): [Basecoat UI](https://basecoatui.com), a component library of plain HTML classes, in a Quiver app built with Vite. `src/basecoat/bridge.css` sets Basecoat's variables from the `--q-*` tokens, so its buttons, cards, tabs, selects, dialogs and toasts follow all five themes in light and dark. A second page adds components of its own: status badges, a timeline and a stepper.
+[`examples/basecoat`](https://github.com/go4cas/quiver/tree/main/examples/basecoat): [Basecoat UI](https://basecoatui.com), a component library of plain HTML classes, in a Quiver app built with Vite. `src/basecoat/bridge.css` sets Basecoat's variables from the `--q-*` tokens, so its buttons, cards, tabs, selects, dialogs and toasts follow all five themes in light and dark. An AI page builds a chat from Basecoat's own components, and an add-ons page adds new ones: status badges, a timeline and a stepper.
 
 ```bash
 bunx degit go4cas/quiver/examples/basecoat my-app
