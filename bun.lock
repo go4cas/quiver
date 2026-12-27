@@ -23,7 +23,7 @@
         "@arrow-js/core": "^1.0.6",
         "@go4cas/quiver": "^3.2.1",
         "arrow-use": "^0.2.0",
-        "basecoat-css": "1.5.0",
+        "basecoat-css": "1.5.1",
       },
       "devDependencies": {
         "@playwright/test": "^1.63.0",
@@ -455,7 +455,7 @@
 
     "assertion-error": ["assertion-error@2.0.1", "", {}, "sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA=="],
 
-    "basecoat-css": ["basecoat-css@1.5.0", "", {}, "sha512-U8e45bkMxgfUDF8c0UFDHeX8GCIKYiqCqeqXQ+lsqEeTqhnNF0wsDUX6jxvvnKRuKmVIOtTso0fbxc4E/98/cw=="],
+    "basecoat-css": ["basecoat-css@1.5.1", "", {}, "sha512-4icvx3LtREDS4E0EmrA9jGcDfG1t50DAi5akpbxpzQOpKcRWm2U6d7VNWM0FqgsdfvYfY/fEwmkiqsqn4iI0HA=="],
 
     "bcp-47": ["bcp-47@2.1.2", "", { "dependencies": { "is-alphabetical": "^2.0.0", "is-alphanumerical": "^2.0.0", "is-decimal": "^2.0.0" } }, "sha512-wsv86UuNFuPnVieKLyECTT+CP1WSAHeoIg5P3xu2kA9Z+7fVPoKt7dxzSeEhtJel0AI+NW3fIW3KtTKQKUCngg=="],
 
